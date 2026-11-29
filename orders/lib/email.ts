@@ -124,14 +124,27 @@ ${row('Total paid (incl. GST)', money(o.total), true)}
 }
 
 export function downloadEmail(o: Order, c: Concert, pdfUrl: string | null): Mail {
+  const nights = o.nights_text ? ' (' + o.nights_text + ')' : '';
+  const p = (t: string) => `<p style="margin:0 0 12px">${t}</p>`;
   const html = shell('Your concert video is ready', `
-<p style="margin:0 0 12px">The video of ${esc(concertName(c))}${o.nights_text ? ' (' + esc(o.nights_text) + ')' : ''} is ready to watch and save.</p>
+${p('Hi,')}
+${p(`Thank you for your order with Aidem Media. The video of ${esc(concertName(c) + nights)} is ready to watch and save.`)}
 ${button(c.download_url, 'Watch and download')}
-${pdfUrl ? `<p style="margin:0 0 12px"><a href="${esc(pdfUrl)}" style="color:${plum}">Download the concert PDF</a></p>` : ''}
-<p style="margin:0;font-size:13px;color:${muted}">Order ${esc(orderNo(o.order_no))}. On a phone, save the video to your Files app. Questions? Reply to this email.</p>`);
+${pdfUrl ? p(`<a href="${esc(pdfUrl)}" style="color:${plum}">Download the concert PDF</a>`) : ''}
+${p('The link stays active for 30 days, so please download your copy before then. On a phone, save the video to your Files app.')}
+${p('If you have any trouble, reply to this email and we\'ll be happy to help.')}
+${p(`<strong>Terms of use:</strong> This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.`)}
+${p('Thanks again for choosing Aidem Media. We hope you enjoy it.')}
+<p style="margin:0;font-size:13px;color:${muted}">Order ${esc(orderNo(o.order_no))}</p>`);
   const text = [
-    `The video of ${concertName(c)}${o.nights_text ? ' (' + o.nights_text + ')' : ''} is ready.`, '',
-    `Watch and download: ${c.download_url}`, pdfUrl ? `Concert PDF: ${pdfUrl}` : '', '', `Order ${orderNo(o.order_no)}`,
+    'Hi,', '',
+    `Thank you for your order with Aidem Media. The video of ${concertName(c)}${nights} is ready to watch and save.`, '',
+    `Watch and download: ${c.download_url}`, pdfUrl ? `Concert PDF: ${pdfUrl}` : '', '',
+    'The link stays active for 30 days, so please download your copy before then. On a phone, save the video to your Files app.', '',
+    "If you have any trouble, reply to this email and we'll be happy to help.", '',
+    "Terms of use: This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.", '',
+    'Thanks again for choosing Aidem Media. We hope you enjoy it.', '',
+    `Order ${orderNo(o.order_no)}`,
   ].join('\n');
   return { to: o.email, subject: `Your concert video is ready: ${c.school}`, html, text };
 }
