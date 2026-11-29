@@ -50,11 +50,14 @@ export async function sendBatch(env: Env, mails: Mail[]): Promise<boolean> {
 
 const ink = '#15191F', paper = '#F7F5F0', line = '#DDD7CB', muted = '#4A5059', plum = '#8E2F89';
 
+// Served by the orders site itself; a fixed address so it works whichever host sent the email.
+const LOGO_URL = 'https://orders.aidemmedia.com.au/logo.png';
+
 function shell(title: string, inner: string) {
   return `<!doctype html><html><body style="margin:0;background:${paper};font-family:Helvetica,Arial,sans-serif;color:#1E2329">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${paper}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid ${line}">
-<tr><td style="background:${ink};padding:18px 24px;color:${paper};font-family:Georgia,serif;font-size:20px">${business.tradingName}</td></tr>
+<tr><td style="background:${ink};padding:18px 24px;color:${paper};font-family:Georgia,serif;font-size:20px"><img src="${LOGO_URL}" alt="${business.tradingName}" width="152" height="40" style="display:block;border:0;width:152px;height:40px;color:${paper};font-family:Georgia,serif;font-size:20px"></td></tr>
 <tr><td style="padding:28px 24px">
 <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 16px">${esc(title)}</h1>
 ${inner}
