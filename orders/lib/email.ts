@@ -50,11 +50,14 @@ export async function sendBatch(env: Env, mails: Mail[]): Promise<boolean> {
 
 const ink = '#15191F', paper = '#F7F5F0', line = '#DDD7CB', muted = '#4A5059', plum = '#8E2F89';
 
+// Served by the orders site itself; a fixed address so it works whichever host sent the email.
+const LOGO_URL = 'https://orders.aidemmedia.com.au/logo.png';
+
 function shell(title: string, inner: string) {
   return `<!doctype html><html><body style="margin:0;background:${paper};font-family:Helvetica,Arial,sans-serif;color:#1E2329">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${paper}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid ${line}">
-<tr><td style="background:${ink};padding:18px 24px;color:${paper};font-family:Georgia,serif;font-size:20px">${business.tradingName}</td></tr>
+<tr><td style="background:${ink};padding:18px 24px;color:${paper};font-family:Georgia,serif;font-size:20px"><img src="${LOGO_URL}" alt="${business.tradingName}" width="152" height="40" style="display:block;border:0;width:152px;height:40px;color:${paper};font-family:Georgia,serif;font-size:20px"></td></tr>
 <tr><td style="padding:28px 24px">
 <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 16px">${esc(title)}</h1>
 ${inner}
@@ -124,14 +127,27 @@ ${row('Total paid (incl. GST)', money(o.total), true)}
 }
 
 export function downloadEmail(o: Order, c: Concert, pdfUrl: string | null): Mail {
+  const nights = o.nights_text ? ' (' + o.nights_text + ')' : '';
+  const p = (t: string) => `<p style="margin:0 0 12px">${t}</p>`;
   const html = shell('Your concert video is ready', `
-<p style="margin:0 0 12px">The video of ${esc(concertName(c))}${o.nights_text ? ' (' + esc(o.nights_text) + ')' : ''} is ready to watch and save.</p>
+${p('Hi,')}
+${p(`Thank you for your order with Aidem Media. The video of ${esc(concertName(c) + nights)} is ready to watch and save.`)}
 ${button(c.download_url, 'Watch and download')}
-${pdfUrl ? `<p style="margin:0 0 12px"><a href="${esc(pdfUrl)}" style="color:${plum}">Download the concert PDF</a></p>` : ''}
-<p style="margin:0;font-size:13px;color:${muted}">Order ${esc(orderNo(o.order_no))}. On a phone, save the video to your Files app. Questions? Reply to this email.</p>`);
+${pdfUrl ? p(`<a href="${esc(pdfUrl)}" style="color:${plum}">Download the concert PDF</a>`) : ''}
+${p('The link stays active for 30 days, so please download your copy before then. On a phone, save the video to your Files app.')}
+${p('If you have any trouble, reply to this email and we\'ll be happy to help.')}
+${p(`<strong>Terms of use:</strong> This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.`)}
+${p('Thanks again for choosing Aidem Media. We hope you enjoy it.')}
+<p style="margin:0;font-size:13px;color:${muted}">Order ${esc(orderNo(o.order_no))}</p>`);
   const text = [
-    `The video of ${concertName(c)}${o.nights_text ? ' (' + o.nights_text + ')' : ''} is ready.`, '',
-    `Watch and download: ${c.download_url}`, pdfUrl ? `Concert PDF: ${pdfUrl}` : '', '', `Order ${orderNo(o.order_no)}`,
+    'Hi,', '',
+    `Thank you for your order with Aidem Media. The video of ${concertName(c)}${nights} is ready to watch and save.`, '',
+    `Watch and download: ${c.download_url}`, pdfUrl ? `Concert PDF: ${pdfUrl}` : '', '',
+    'The link stays active for 30 days, so please download your copy before then. On a phone, save the video to your Files app.', '',
+    "If you have any trouble, reply to this email and we'll be happy to help.", '',
+    "Terms of use: This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.", '',
+    'Thanks again for choosing Aidem Media. We hope you enjoy it.', '',
+    `Order ${orderNo(o.order_no)}`,
   ].join('\n');
   return { to: o.email, subject: `Your concert video is ready: ${c.school}`, html, text };
 }
