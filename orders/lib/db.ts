@@ -82,6 +82,13 @@ const SCHEMA = [
     at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS code_attempts_ip ON code_attempts(ip, at)`,
+  `CREATE TABLE IF NOT EXISTS step_counts (
+    concert_id INTEGER NOT NULL,
+    step TEXT NOT NULL,
+    day TEXT NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (concert_id, step, day)
+  )`,
   `CREATE TABLE IF NOT EXISTS discounts (
     code TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
