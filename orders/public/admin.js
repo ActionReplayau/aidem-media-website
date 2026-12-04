@@ -116,7 +116,7 @@
   // ---------- one concert ----------
   async function concertView(id) {
     app.innerHTML = '<p class="muted">Loading…</p>';
-    const { concert: c, nights, pdf, logo } = await api('concerts/' + id);
+    const { concert: c, nights, pdf, logo, funnel = {} } = await api('concerts/' + id);
     const list = await api('concerts');
     const stats = list.concerts.find((x) => x.id === id) || {};
     app.innerHTML = `
@@ -132,6 +132,17 @@
         <div class="stat"><b>${money(stats.takings)}</b><span>Takings after refunds</span></div>
         ${c.commission_pct ? `<div class="stat"><b>${money(Math.round((stats.takings || 0) * c.commission_pct / 100))}</b><span>School commission (${c.commission_pct}%)</span></div>` : ''}
         ${nights.length > 1 ? nights.map((n) => `<div class="stat"><b>${n.paid}</b><span>${esc(n.label)}</span></div>`).join('') : ''}
+      </div>
+
+      <div class="card stack">
+        <h2>How far parents got</h2>
+        ${funnel.code || funnel.form || funnel.pay ? `<div class="stats">
+          <div class="stat"><b>${funnel.code || 0}</b><span>Opened the code page</span></div>
+          <div class="stat"><b>${funnel.form || 0}</b><span>Reached the order form</span></div>
+          <div class="stat"><b>${funnel.pay || 0}</b><span>Reached payment</span></div>
+          <div class="stat"><b>${stats.paid || 0}</b><span>Paid</span></div>
+        </div>
+        <p class="small muted">Counted since ${esc(funnel.since)}. Each browser counts once per step per visit.</p>` : '<p class="small muted">No visits counted yet. Counting started when this feature went live.</p>'}
       </div>
 
       <div class="card">

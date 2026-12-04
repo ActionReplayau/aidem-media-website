@@ -25,6 +25,14 @@
     return data;
   }
 
+  // Counts how far parents get (counts only, once per step per browser tab).
+  function track(step, concertId) {
+    const key = 'am-step-' + step + '-' + concertId;
+    if (store.get(key)) return;
+    store.set(key, 1);
+    try { fetch('/api/track', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, concertId }), keepalive: true }).catch(() => {}); } catch {}
+  }
+
   function go(n) {
     for (let i = 1; i <= 4; i++) $('s' + i).hidden = i !== n;
     document.querySelectorAll('#progress li').forEach((li, i) => li.classList.toggle('done', i < n));
@@ -56,6 +64,7 @@
     $('code-err').hidden = true;
     $('code-form').dataset.id = s.id;
     go(2);
+    track('code', s.id);
     $('code').focus();
   }
 
@@ -95,6 +104,7 @@
     $('promo-msg').textContent = '';
     restoreDraft();
     go(3);
+    track('form', c.id);
     refreshQuote();
   }
 
@@ -211,6 +221,7 @@
     $('pay-buttons').innerHTML = btns.join('');
     $('pay-err').hidden = true;
     go(4);
+    track('pay', cur.concertId);
   }
 
   // Puts the order being edited into the cart (replacing an older copy of the same concert).
