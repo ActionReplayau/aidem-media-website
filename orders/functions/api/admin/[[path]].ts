@@ -74,7 +74,11 @@ const routes: Record<string, Handler> = {
         LEFT JOIN order_nights x ON x.night_id = n.id LEFT JOIN orders o ON o.id = x.order_id AND o.status = 'paid'
         WHERE n.concert_id = ? GROUP BY n.id`).bind(c.id).all<{ id: number; paid: number }>();
     const pdf = await env.DB.prepare('SELECT pdf_name, length(pdf_data) AS size FROM concert_files WHERE concert_id = ?').bind(c.id).first<{ pdf_name: string; size: number }>();
+    const steps = await env.DB.prepare('SELECT step, SUM(n) AS n, MIN(day) AS since FROM step_counts WHERE concert_id = ? GROUP BY step').bind(c.id).all<{ step: string; n: number; since: string }>();
+    const funnel: Record<string, number | string> = Object.fromEntries(steps.results.map((r) => [r.step, r.n]));
+    funnel.since = steps.results.reduce((m, r) => (!m || r.since < m ? r.since : m), '');
     return json({
+      funnel,
       concert: { ...c, bulk: isBulk(c) },
       nights: nights.map((n) => ({ ...n, paid: counts.results.find((x) => x.id === n.id)?.paid || 0 })),
       pdf: pdf ? { name: pdf.pdf_name, size: Math.round(pdf.size * 0.75) } : null,
