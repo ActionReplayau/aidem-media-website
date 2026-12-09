@@ -368,7 +368,7 @@
 
         <div class="card">
           <h2>Nights</h2>
-          <p class="muted small">Leave this empty for a one-night concert. Add each night for multi-night shows. Parents tick the nights they want and pay per night. If each night has its own video, put its download link next to it: parents get the link for each night they bought. A night without its own link uses the concert's download link below.</p>
+          <p class="muted small">Leave this empty for a one-night concert. Add each night for multi-night shows. Parents tick the nights they want and pay per night. If each night has its own video, add each night's download link under Video delivery below.</p>
           <div class="stack" id="nights"></div>
           <div><button type="button" class="btn ghost sm" id="add-night">Add a night</button></div>
         </div>
@@ -394,6 +394,10 @@
         <div class="card">
           <h2>Video delivery</h2>
           <label class="field">Aidem Media Downloads link<span class="hint">For example https://downloads.aidemmedia.com.au/d/2027/school-christmas-concert</span><input name="download_url" value="${esc(c.download_url)}" inputmode="url"></label>
+          <div class="stack" id="night-links-wrap" hidden>
+            <p class="small"><strong>Different video for each night?</strong> Paste each night's link below. A night left empty uses the link above.</p>
+            <div class="stack" id="night-links"></div>
+          </div>
           <div class="field">Concert PDF (optional)<span class="hint">Attached to download emails sent at checkout. Under 1 MB.</span>
             <div class="row"><input type="file" id="pdf" accept="application/pdf"><span class="small" id="pdf-name">${pdf ? esc(pdf.name) : ''}</span><button type="button" class="linkbtn" id="pdf-remove" ${pdf ? '' : 'hidden'}>Remove PDF</button></div>
           </div>
@@ -410,13 +414,25 @@
       </form>`;
 
     const nightBox = $('#nights');
+    const linkBox = $('#night-links');
+    // Each night's download link box lives under Video delivery, kept in step with the Nights list.
+    const syncLinks = () => { $('#night-links-wrap').hidden = !nightBox.children.length; };
     const addNight = (n = { id: 0, label: '', download_url: '' }) => {
       const div = document.createElement('div');
       div.className = 'nightrow';
       const st = 'font:inherit;padding:10px 12px;border:1px solid var(--field);border-radius:4px;min-height:44px';
-      div.innerHTML = `<input class="field night-label" style="${st}" placeholder="For example Tuesday 9 December" value="${esc(n.label)}" data-id="${n.id || ''}" aria-label="Night"><input class="field night-url" style="${st}" placeholder="Download link for this night (optional)" value="${esc(n.download_url || '')}" inputmode="url" aria-label="Download link for this night"><button type="button" class="btn ghost sm">Remove</button>`;
-      $('button', div).addEventListener('click', () => div.remove());
+      div.innerHTML = `<input class="field night-label" style="${st}" placeholder="For example Tuesday 9 December" value="${esc(n.label)}" data-id="${n.id || ''}" aria-label="Night"><button type="button" class="btn ghost sm">Remove</button>`;
+      const link = document.createElement('label');
+      link.className = 'field';
+      link.innerHTML = `<span class="night-link-name"></span><input class="night-url" value="${esc(n.download_url || '')}" inputmode="url" placeholder="https://downloads.aidemmedia.com.au/d/...">`;
+      const name = () => { $('.night-link-name', link).textContent = 'Download link for ' + ($('.night-label', div).value.trim() || 'this night'); };
+      name();
+      $('.night-label', div).addEventListener('input', name);
+      div.linkInput = $('.night-url', link);
+      $('button', div).addEventListener('click', () => { div.remove(); link.remove(); syncLinks(); });
       nightBox.appendChild(div);
+      linkBox.appendChild(link);
+      syncLinks();
     };
     nights.forEach(addNight);
     $('#add-night').addEventListener('click', () => addNight());
@@ -456,7 +472,7 @@
         price_usb: toCents(f.get('price_usb')), price_download: toCents(f.get('price_download')),
         class_list: f.get('class_list'), download_url: f.get('download_url'),
         commission_pct: f.get('commission_pct'), delete_students_after: f.get('delete_students_after'),
-        nights: $$('.nightrow', nightBox).map((r) => ({ id: Number($('.night-label', r).dataset.id) || 0, label: $('.night-label', r).value.trim(), download_url: $('.night-url', r).value.trim() })).filter((n) => n.label),
+        nights: $$('.nightrow', nightBox).map((r) => ({ id: Number($('.night-label', r).dataset.id) || 0, label: $('.night-label', r).value.trim(), download_url: r.linkInput.value.trim() })).filter((n) => n.label),
       };
       if (!(body.price_usb >= 0) || !(body.price_download >= 0)) return flash($('#c-err'), 'Check the prices.');
       if (extras.logo !== undefined) body.logo = extras.logo;
