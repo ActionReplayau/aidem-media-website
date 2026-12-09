@@ -1,8 +1,8 @@
 import type { Env } from '../../../lib/env';
-import { CONCERT_COLS, ensureSchema, getConcert, getNights, hasPdf, housekeeping, isBulk, type Concert, type Order } from '../../../lib/db';
+import { CONCERT_COLS, ensureSchema, getConcert, getNights, hasAnyLink, hasPdf, housekeeping, isBulk, type Concert, type Order } from '../../../lib/db';
 import { checkPassword, isAdmin, makeSession, sessionCookie } from '../../../lib/auth';
 import { emailReady, downloadEmail, sendBatch } from '../../../lib/email';
-import { getOrder, pdfUrl, publicView, sendDownloadLink, sendReceipt } from '../../../lib/orders';
+import { getOrder, linksFor, pdfUrl, publicView, sendDownloadLink, sendReceipt } from '../../../lib/orders';
 import { orderLabel } from '../../../lib/business';
 import * as stripe from '../../../lib/stripe';
 import * as paypal from '../../../lib/paypal';
@@ -131,15 +131,25 @@ const routes: Record<string, Handler> = {
     const body = await readJson<{ concertId: number; limit?: number }>(request);
     const c = await getConcert(env, Number(body.concertId));
     if (!c) fail(404, 'Concert not found');
-    if (!c.download_url) fail(400, 'Add the download link to this concert first.');
+    if (!(await hasAnyLink(env, c))) fail(400, 'Add the download link to this concert first.');
     if (!emailReady(env)) fail(400, 'Email is not set up yet (RESEND_API_KEY).');
     const limit = Math.max(1, Math.min(100, Number(body.limit) || 90));
     const r = await env.DB.prepare(`SELECT * FROM orders WHERE concert_id = ? AND status = 'paid' AND format = 'download' AND download_sent_at IS NULL
-        ORDER BY order_no, provider_ref LIMIT ?`).bind(c.id, limit).all<Order>();
-    const list = r.results;
-    if (!list.length) return json({ sent: 0, remaining: 0 });
+        ORDER BY order_no, provider_ref`).bind(c.id).all<Order>();
+    // Only orders whose nights all have a link are sent; the rest wait until those links are added.
+    const ready: { o: Order; links: { label: string; url: string }[] }[] = [];
+    for (const o of r.results) {
+      if (ready.length >= limit) break;
+      const links = await linksFor(env, o, c);
+      if (links) ready.push({ o, links });
+    }
+    const list = ready.map((x) => x.o);
+    if (!list.length) {
+      if (r.results.length) fail(400, `${r.results.length} ${r.results.length === 1 ? 'order is' : 'orders are'} waiting for a night that has no download link yet. Add it in Edit concert.`);
+      return json({ sent: 0, remaining: 0 });
+    }
     const pdf = (await hasPdf(env, c.id)) ? await pdfUrl(env, origin, c.id) : null;
-    const ok = await sendBatch(env, list.map((o) => downloadEmail(o, c, pdf)));
+    const ok = await sendBatch(env, ready.map((x) => downloadEmail(x.o, c, pdf, x.links)));
     if (!ok) fail(502, 'The email service refused the send. You may have reached today\'s limit; try again tomorrow.');
     await env.DB.batch(list.map((o) => env.DB.prepare("UPDATE orders SET download_sent_at = datetime('now') WHERE id = ?").bind(o.id)));
     const left = await env.DB.prepare(`SELECT COUNT(*) AS n FROM orders WHERE concert_id = ? AND status = 'paid' AND format = 'download' AND download_sent_at IS NULL`).bind(c.id).first<{ n: number }>();
@@ -258,7 +268,7 @@ const routes: Record<string, Handler> = {
     if (action === 'send-link') {
       const c = await getConcert(env, o.concert_id);
       if (o.status !== 'paid' || o.format !== 'download') fail(400, 'Only paid download orders get a link.');
-      if (!c?.download_url) fail(400, 'Add the download link to this concert first.');
+      if (!c || !(await linksFor(env, o, c))) fail(400, "Add the download link for this order's night(s) first, in Edit concert.");
       if (!(await sendDownloadLink(env, o, c, origin))) fail(502, 'The email could not be sent. Check email settings.');
       return json({ ok: true });
     }
@@ -409,13 +419,14 @@ async function saveExtras(env: Env, id: number, b: any) {
     const existing = await getNights(env, id);
     const keep = new Set<number>();
     const stmts: D1PreparedStatement[] = [];
-    b.nights.map((n: any) => ({ id: Number(n.id) || 0, label: clean(n.label, 80) })).filter((n: any) => n.label)
+    b.nights.map((n: any) => ({ id: Number(n.id) || 0, label: clean(n.label, 80), url: clean(n.download_url, 500) || null })).filter((n: any) => n.label)
       .forEach((n: any, i: number) => {
+        if (n.url && !/^https:\/\//.test(n.url)) fail(400, `The download link for "${n.label}" must start with https://`);
         if (n.id && existing.some((e) => e.id === n.id)) {
           keep.add(n.id);
-          stmts.push(env.DB.prepare('UPDATE nights SET label = ?, position = ? WHERE id = ?').bind(n.label, i, n.id));
+          stmts.push(env.DB.prepare('UPDATE nights SET label = ?, position = ?, download_url = ? WHERE id = ?').bind(n.label, i, n.url, n.id));
         } else {
-          stmts.push(env.DB.prepare('INSERT INTO nights (concert_id, label, position) VALUES (?, ?, ?)').bind(id, n.label, i));
+          stmts.push(env.DB.prepare('INSERT INTO nights (concert_id, label, position, download_url) VALUES (?, ?, ?, ?)').bind(id, n.label, i, n.url));
         }
       });
     for (const e of existing.filter((e) => !keep.has(e.id))) {

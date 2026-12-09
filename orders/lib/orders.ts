@@ -13,6 +13,21 @@ export function description(o: Pick<Order, 'format' | 'qty' | 'nights_text'>, c:
   return `${c.school}, ${c.title} (${fmt}${o.qty > 1 ? ', ' + o.qty + ' nights' : o.nights_text ? ', ' + o.nights_text : ''})`;
 }
 
+export interface Link { label: string; url: string }
+
+// The download links for an order: one per night bought (a night without its own link uses the concert's link).
+// Returns null if any of them is missing, so nobody gets a half-finished email.
+export async function linksFor(env: Env, o: Order, c: Concert): Promise<Link[] | null> {
+  const r = await env.DB.prepare(`SELECT n.label, n.download_url FROM order_nights x JOIN nights n ON n.id = x.night_id
+      WHERE x.order_id = ? ORDER BY n.position, n.id`).bind(o.id).all<{ label: string; download_url: string | null }>();
+  if (!r.results.length) return c.download_url ? [{ label: '', url: c.download_url }] : null;
+  const links = r.results.map((n) => ({ label: n.label, url: n.download_url || c.download_url }));
+  if (links.some((l) => !l.url)) return null;
+  // No night has its own link: one link for the whole concert, as before.
+  if (r.results.every((n) => !n.download_url)) return [{ label: '', url: links[0].url }];
+  return links;
+}
+
 export async function pdfUrl(env: Env, origin: string, concertId: number) {
   const k = (await hmacHex(env.ADMIN_PASSWORD, 'pdf:' + concertId)).slice(0, 24);
   return `${origin}/api/pdf/${concertId}?k=${k}`;
@@ -60,10 +75,12 @@ export async function sendReceipt(env: Env, o: Order, origin: string) {
   const c = await getConcert(env, o.concert_id);
   if (!c) return false;
   // Orders placed after the bulk period get their download link straight away.
-  const sendLinkNow = o.format === 'download' && o.phase === 'after' && !!c.download_url;
+  const links = o.format === 'download' && o.phase === 'after' ? await linksFor(env, o, c) : null;
+  const sendLinkNow = !!links;
   const pdf = sendLinkNow ? await getPdf(env, c.id) : null;
   const mail = receiptEmail(o, c, {
     sendLinkNow,
+    links: links || [],
     receiptUrl: `${origin}/receipt.html?o=${o.id}&t=${o.token}`,
     pdf: pdf ? { name: pdf.pdf_name, data: pdf.pdf_data } : null,
   });
@@ -75,8 +92,10 @@ export async function sendReceipt(env: Env, o: Order, origin: string) {
 }
 
 export async function sendDownloadLink(env: Env, o: Order, c: Concert, origin: string) {
+  const links = await linksFor(env, o, c);
+  if (!links) return false;
   const hasPdf = !!(await env.DB.prepare('SELECT 1 FROM concert_files WHERE concert_id = ?').bind(c.id).first());
-  const ok = await sendEmail(env, downloadEmail(o, c, hasPdf ? await pdfUrl(env, origin, c.id) : null));
+  const ok = await sendEmail(env, downloadEmail(o, c, hasPdf ? await pdfUrl(env, origin, c.id) : null, links));
   if (ok) await env.DB.prepare("UPDATE orders SET download_sent_at = datetime('now') WHERE id = ?").bind(o.id).run();
   return ok;
 }
@@ -85,7 +104,8 @@ export async function sendDownloadLink(env: Env, o: Order, c: Concert, origin: s
 export async function publicView(env: Env, o: Order) {
   const c = await getConcert(env, o.concert_id);
   if (!c) return null;
-  const linkNow = o.status === 'paid' && o.format === 'download' && o.phase === 'after' && !!c.download_url;
+  const links = o.status === 'paid' && o.format === 'download' && o.phase === 'after' ? await linksFor(env, o, c) : null;
+  const linkNow = !!links;
   return {
     status: o.status,
     orderNo: orderLabel(o),
@@ -102,7 +122,8 @@ export async function publicView(env: Env, o: Order) {
     next: o.format === 'usb'
       ? `Your USB will be sent home with ${o.class ? 'class ' + o.class : 'your child'} after the concert.`
       : linkNow ? 'Your download link is below, and in your email.' : "We'll email your download link when the concert video is ready.",
-    downloadUrl: linkNow ? c.download_url : null,
+    downloadUrl: links ? links[0].url : null,
+    downloadLinks: links || [],
     stillBulk: isBulk(c),
     // Other events paid for in the same checkout, each with its own tax invoice.
     others: await Promise.all((await getGroup(env, o)).filter((x) => x.id !== o.id).map(async (x) => {

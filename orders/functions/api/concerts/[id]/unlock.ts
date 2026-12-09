@@ -25,7 +25,7 @@ export const onRequestPost: PagesFunction<Env> = ({ env, request, params }) => h
     nights: nights.length > 1 ? nights.map((n) => ({ id: n.id, label: n.label })) : [],
     singleNight: nights.length === 1 ? nights[0].label : null,
     classes: classList(c),
-    downloadReady: !!c.download_url,
+    downloadReady: !!c.download_url || (nights.length > 0 && nights.every((n) => n.download_url)),
     pdf: await hasPdf(env, c.id),
     logo: c.logo_type ? `/api/logo/${c.id}?v=${encodeURIComponent(c.updated_at)}` : null,
   });
