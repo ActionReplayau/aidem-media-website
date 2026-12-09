@@ -18,6 +18,8 @@ export interface OrderInput {
 export interface Discount { code: string; kind: 'percent' | 'amount'; value: number; concert_id: number | null; max_uses: number | null; uses: number; active: number }
 
 export function codeMatches(c: Concert, code: string) {
+  // A concert with no access code is open to anyone.
+  if (!c.access_code) return true;
   return safeEqual(clean(code, 40).toUpperCase(), c.access_code.toUpperCase());
 }
 

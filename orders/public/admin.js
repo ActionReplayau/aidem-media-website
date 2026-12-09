@@ -122,7 +122,7 @@
     app.innerHTML = `
       <a class="back" href="#concerts">All concerts</a>
       <div class="row" style="justify-content:space-between;align-items:flex-start">
-        <div class="school-head">${logo ? `<span class="crest lg"><img src="${esc(logo)}" alt=""></span>` : ''}<div class="stack" style="gap:6px"><span class="label">${esc(c.school)}</span><h1>${esc(c.title)}</h1><div class="row">${statusPill(c)}<span class="small muted">Access code <strong>${esc(c.access_code)}</strong></span></div></div></div>
+        <div class="school-head">${logo ? `<span class="crest lg"><img src="${esc(logo)}" alt=""></span>` : ''}<div class="stack" style="gap:6px"><span class="label">${esc(c.school)}</span><h1>${esc(c.title)}</h1><div class="row">${statusPill(c)}<span class="small muted">${c.access_code ? `Access code <strong>${esc(c.access_code)}</strong>` : 'No access code'}</span></div></div></div>
         <a class="btn ghost" href="#concerts/${id}/edit">Edit concert</a>
       </div>
       <div class="stats">
@@ -355,7 +355,7 @@
           </div>
           <div class="grid2">
             <label class="field">When it's on<span class="hint">Shown to parents, for example "Thursday 9 December"</span><input name="performed" value="${esc(c.performed)}"></label>
-            <label class="field">Access code<span class="hint">Printed on the note that goes home. Letters and numbers.</span><input name="access_code" value="${esc(c.access_code)}" required autocapitalize="characters"></label>
+            <label class="field">Access code<span class="hint">Printed on the note that goes home. Letters and numbers. Leave empty for no code (anyone can order).</span><input name="access_code" value="${esc(c.access_code)}" autocapitalize="characters"></label>
           </div>
           <div class="field">School logo<span class="hint">PNG or JPG. Shown next to the school name.</span>
             <div class="row"><span class="crest lg" id="logo-prev">${logo ? `<img src="${esc(logo)}" alt="">` : ''}</span><input type="file" id="logo" accept="image/png,image/jpeg,image/webp"><button type="button" class="linkbtn" id="logo-remove" ${logo ? '' : 'hidden'}>Remove logo</button></div>

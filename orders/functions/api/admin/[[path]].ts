@@ -384,7 +384,7 @@ function concertFields(b: any) {
   const access_code = clean(b.access_code, 40).toUpperCase().replace(/\s+/g, '');
   if (!school) fail(400, 'Enter the school name.');
   if (!title) fail(400, 'Enter the concert name.');
-  if (access_code.length < 4) fail(400, 'The access code needs at least 4 letters or numbers.');
+  if (access_code && access_code.length < 4) fail(400, 'The access code needs at least 4 letters or numbers, or leave it empty for no code.');
   const download_url = clean(b.download_url, 500);
   if (download_url && !/^https:\/\//.test(download_url)) fail(400, 'The download link must start with https://');
   return {
