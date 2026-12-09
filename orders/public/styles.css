@@ -48,7 +48,8 @@ main { padding-block: 32px 64px }
 
 .schools { display: grid; gap: 10px }
 .school { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100% }
-.schools .year { margin: 12px 0 0; font-size: 1.1rem }
+.schools .year { margin: 22px 0 2px; padding: 10px 16px; background: var(--accent); color: #fff; border-radius: 4px; font-size: 1.35rem; line-height: 1.2; display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+.schools .year small { font-family: inherit; font-size: 0.85rem; font-weight: 400; opacity: 0.85 }
 .schools .year:first-child { margin-top: 0 }
 .school:hover { border-color: var(--fg) }
 .school .who { display: flex; align-items: center; gap: 16px; min-width: 0 }

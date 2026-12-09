@@ -56,7 +56,7 @@
       </button>`;
     // Grouped by year, newest first (the server already sorts them that way).
     const years = [...new Set(schools.map((s) => s.year || ''))];
-    $('schools').innerHTML = years.map((y) => `${y ? `<h2 class="year">${esc(y)}</h2>` : ''}${schools.filter((s) => (s.year || '') === y).map(card).join('')}`).join('');
+    $('schools').innerHTML = years.map((y) => `${(() => { const list = schools.filter((s) => (s.year || '') === y); return `${y ? `<h2 class="year">${esc(y)} concerts<small>${list.length} ${list.length === 1 ? 'concert' : 'concerts'}</small></h2>` : ''}${list.map(card).join('')}`; })()}`).join('');
   }
 
   function openCodeStep(s) {
