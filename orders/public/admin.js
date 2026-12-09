@@ -119,6 +119,7 @@
     const { concert: c, nights, pdf, logo, funnel = {} } = await api('concerts/' + id);
     const list = await api('concerts');
     const stats = list.concerts.find((x) => x.id === id) || {};
+    const anyLink = !!c.download_url || nights.some((n) => n.download_url);
     app.innerHTML = `
       <a class="back" href="#concerts">All concerts</a>
       <div class="row" style="justify-content:space-between;align-items:flex-start">
@@ -161,10 +162,11 @@
 
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2>Download links</h2><span class="small muted">${me.emailsToday} emails sent today (free plan allows 100 a day)</span></div>
-        <p class="muted small">${c.download_url ? `Link: <a href="${esc(c.download_url)}" target="_blank" rel="noopener">${esc(c.download_url)}</a>${pdf ? ` · PDF: ${esc(pdf.name)}` : ''}` : 'Add the Aidem Media Downloads link in Edit concert before sending.'}</p>
+        <p class="muted small">${c.download_url ? `Link: <a href="${esc(c.download_url)}" target="_blank" rel="noopener">${esc(c.download_url)}</a>${pdf ? ` · PDF: ${esc(pdf.name)}` : ''}` : anyLink ? '' : 'Add the Aidem Media Downloads link in Edit concert before sending.'}</p>
+        ${nights.some((n) => n.download_url) ? `<p class="muted small">${nights.map((n) => `${esc(n.label)}: ${n.download_url ? `<a href="${esc(n.download_url)}" target="_blank" rel="noopener">${esc(n.download_url)}</a>` : c.download_url ? 'uses the concert link' : '<strong>no link yet</strong>'}`).join('<br>')}</p>` : ''}
         <p class="small">${stats.links_waiting ? `<strong>${stats.links_waiting}</strong> download ${stats.links_waiting === 1 ? 'order is' : 'orders are'} waiting for a link.` : 'Every paid download order has been sent its link.'} Orders placed after USB orders close get their link automatically.</p>
         <div class="row"><label class="field" style="max-width:140px">Send up to<input id="send-limit" type="number" min="1" max="100" value="${Math.max(1, Math.min(90, 100 - me.emailsToday))}"></label>
-        <button class="btn" id="send-links" ${!stats.links_waiting || !c.download_url ? 'disabled' : ''}>Send download links</button></div>
+        <button class="btn" id="send-links" ${!stats.links_waiting || !anyLink ? 'disabled' : ''}>Send download links</button></div>
         <p id="send-msg" hidden></p>
       </div>
 
@@ -366,7 +368,7 @@
 
         <div class="card">
           <h2>Nights</h2>
-          <p class="muted small">Leave this empty for a one-night concert. Add each night for multi-night shows. Parents tick the nights they want and pay per night.</p>
+          <p class="muted small">Leave this empty for a one-night concert. Add each night for multi-night shows. Parents tick the nights they want and pay per night. If each night has its own video, put its download link next to it: parents get the link for each night they bought. A night without its own link uses the concert's download link below.</p>
           <div class="stack" id="nights"></div>
           <div><button type="button" class="btn ghost sm" id="add-night">Add a night</button></div>
         </div>
@@ -408,10 +410,11 @@
       </form>`;
 
     const nightBox = $('#nights');
-    const addNight = (n = { id: 0, label: '' }) => {
+    const addNight = (n = { id: 0, label: '', download_url: '' }) => {
       const div = document.createElement('div');
       div.className = 'nightrow';
-      div.innerHTML = `<input class="field" style="font:inherit;padding:10px 12px;border:1px solid var(--field);border-radius:4px;min-height:44px" placeholder="For example Tuesday 9 December" value="${esc(n.label)}" data-id="${n.id || ''}" aria-label="Night"><button type="button" class="btn ghost sm">Remove</button>`;
+      const st = 'font:inherit;padding:10px 12px;border:1px solid var(--field);border-radius:4px;min-height:44px';
+      div.innerHTML = `<input class="field night-label" style="${st}" placeholder="For example Tuesday 9 December" value="${esc(n.label)}" data-id="${n.id || ''}" aria-label="Night"><input class="field night-url" style="${st}" placeholder="Download link for this night (optional)" value="${esc(n.download_url || '')}" inputmode="url" aria-label="Download link for this night"><button type="button" class="btn ghost sm">Remove</button>`;
       $('button', div).addEventListener('click', () => div.remove());
       nightBox.appendChild(div);
     };
@@ -453,7 +456,7 @@
         price_usb: toCents(f.get('price_usb')), price_download: toCents(f.get('price_download')),
         class_list: f.get('class_list'), download_url: f.get('download_url'),
         commission_pct: f.get('commission_pct'), delete_students_after: f.get('delete_students_after'),
-        nights: $$('input', nightBox).map((i) => ({ id: Number(i.dataset.id) || 0, label: i.value.trim() })).filter((n) => n.label),
+        nights: $$('.nightrow', nightBox).map((r) => ({ id: Number($('.night-label', r).dataset.id) || 0, label: $('.night-label', r).value.trim(), download_url: $('.night-url', r).value.trim() })).filter((n) => n.label),
       };
       if (!(body.price_usb >= 0) || !(body.price_download >= 0)) return flash($('#c-err'), 'Check the prices.');
       if (extras.logo !== undefined) body.logo = extras.logo;

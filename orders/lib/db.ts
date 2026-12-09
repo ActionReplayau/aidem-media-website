@@ -113,6 +113,8 @@ export function ensureSchema(env: Env): Promise<void> {
       // Added 9 Dec 2026: name and phone of the person ordering.
       await env.DB.prepare('ALTER TABLE orders ADD COLUMN parent_name TEXT').run().catch(() => undefined);
       await env.DB.prepare('ALTER TABLE orders ADD COLUMN phone TEXT').run().catch(() => undefined);
+      // Added 9 Dec 2026: a download link per night (falls back to the concert's link).
+      await env.DB.prepare('ALTER TABLE nights ADD COLUMN download_url TEXT').run().catch(() => undefined);
       // Added 9 Dec 2026: the year a concert belongs to, for grouping the parent school list.
       await env.DB.prepare('ALTER TABLE concerts ADD COLUMN year INTEGER').run().catch(() => undefined);
       await env.DB.prepare("UPDATE concerts SET year = CAST(strftime('%Y', created_at, '+11 hours') AS INTEGER) WHERE year IS NULL").run();
@@ -145,7 +147,7 @@ export interface Concert {
   created_at: string;
 }
 
-export interface Night { id: number; concert_id: number; label: string; position: number }
+export interface Night { id: number; concert_id: number; label: string; position: number; download_url: string | null }
 
 export interface Order {
   id: string; token: string; order_no: number | null; concert_id: number; email: string;
@@ -179,6 +181,12 @@ export async function hasPdf(env: Env, concertId: number): Promise<boolean> {
 
 export async function getPdf(env: Env, concertId: number) {
   return env.DB.prepare('SELECT pdf_name, pdf_data FROM concert_files WHERE concert_id = ?').bind(concertId).first<{ pdf_name: string; pdf_data: string }>();
+}
+
+// True when the concert or any of its nights has a download link.
+export async function hasAnyLink(env: Env, c: Concert): Promise<boolean> {
+  if (c.download_url) return true;
+  return !!(await env.DB.prepare("SELECT 1 FROM nights WHERE concert_id = ? AND COALESCE(download_url, '') <> ''").bind(c.id).first());
 }
 
 // Bulk period = USB or download, with student name and class.

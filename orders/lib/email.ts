@@ -95,19 +95,23 @@ export function invoiceLines(o: Order, c: Concert) {
   return lines;
 }
 
+type Link = { label: string; url: string };
+const linkLabel = (l: Link) => (l.label ? `Watch and download: ${l.label}` : 'Watch and download');
+
 function nextStep(o: Order, c: Concert, sendLinkNow: boolean) {
   if (o.format === 'usb') return `Your USB will be sent home with ${o.class ? 'class ' + o.class : 'your child'} after the concert.`;
-  if (sendLinkNow && c.download_url) return 'Your download link is below.';
+  if (sendLinkNow) return 'Your download link is below.';
   return "We'll email your download link when the concert video is ready.";
 }
 
-export function receiptEmail(o: Order, c: Concert, opts: { sendLinkNow: boolean; receiptUrl: string; pdf?: { name: string; data: string } | null }): Mail {
+export function receiptEmail(o: Order, c: Concert, opts: { sendLinkNow: boolean; links?: Link[]; receiptUrl: string; pdf?: { name: string; data: string } | null }): Mail {
   const lines = invoiceLines(o, c);
   const next = nextStep(o, c, opts.sendLinkNow);
-  const link = opts.sendLinkNow && o.format === 'download' && c.download_url ? c.download_url : '';
+  const links = opts.sendLinkNow && o.format === 'download' ? opts.links || [] : [];
+  const link = links.length ? links[0].url : '';
   const html = shell('Tax invoice', `
 <p style="margin:0 0 16px">Thanks for your order. ${esc(next)}</p>
-${link ? button(link, 'Watch and download') : ''}
+${links.map((l) => button(l.url, linkLabel(l))).join('')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin-top:8px">
 ${lines.map(([k, v]) => row(k, v)).join('')}
 ${row('Total paid (incl. GST)', money(o.total), true)}
@@ -116,7 +120,7 @@ ${row('Total paid (incl. GST)', money(o.total), true)}
   const text = [
     `${business.name} · ABN ${business.abn}`, 'TAX INVOICE', '',
     ...lines.map(([k, v]) => `${k}: ${v}`), `Total paid (incl. GST): ${money(o.total)}`, '',
-    next, link ? `Download: ${link}` : '', '', `View online: ${opts.receiptUrl}`,
+    next, ...links.map((l) => `${linkLabel(l)}: ${l.url}`), '', `View online: ${opts.receiptUrl}`,
   ].filter((l, i, a) => l || a[i - 1]).join('\n');
   return {
     to: o.email,
@@ -126,13 +130,13 @@ ${row('Total paid (incl. GST)', money(o.total), true)}
   };
 }
 
-export function downloadEmail(o: Order, c: Concert, pdfUrl: string | null): Mail {
+export function downloadEmail(o: Order, c: Concert, pdfUrl: string | null, links: Link[]): Mail {
   const nights = o.nights_text ? ' (' + o.nights_text + ')' : '';
   const p = (t: string) => `<p style="margin:0 0 12px">${t}</p>`;
   const html = shell('Your concert video is ready', `
 ${p('Hi,')}
 ${p(`Thank you for your order with Aidem Media. The video of ${esc(concertName(c) + nights)} is ready to watch and save.`)}
-${button(c.download_url, 'Watch and download')}
+${links.map((l) => button(l.url, linkLabel(l))).join('')}
 ${pdfUrl ? p(`<a href="${esc(pdfUrl)}" style="color:${plum}">Download the concert PDF</a>`) : ''}
 ${p('The link stays active for 30 days, so please download your copy before then. On a phone, save the video to your Files app.')}
 ${p('If you have any trouble, reply to this email and we\'ll be happy to help.')}
@@ -142,7 +146,7 @@ ${p('Thanks again for choosing Aidem Media. We hope you enjoy it.')}
   const text = [
     'Hi,', '',
     `Thank you for your order with Aidem Media. The video of ${concertName(c)}${nights} is ready to watch and save.`, '',
-    `Watch and download: ${c.download_url}`, pdfUrl ? `Concert PDF: ${pdfUrl}` : '', '',
+    ...links.map((l) => `${linkLabel(l)}: ${l.url}`), pdfUrl ? `Concert PDF: ${pdfUrl}` : '', '',
     'The link stays active for 30 days, so please download your copy before then. On a phone, save the video to your Files app.', '',
     "If you have any trouble, reply to this email and we'll be happy to help.", '',
     "Terms of use: This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.", '',

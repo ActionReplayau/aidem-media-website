@@ -30,7 +30,7 @@
     el.innerHTML = `
       <p class="banner ${refunded ? 'warn' : 'ok'}">${refunded ? `Order ${esc(r.orderNo)} has been refunded.` : `Thanks, your order ${esc(r.orderNo)} is confirmed.`}</p>
       <div class="stack"><h1>Your receipt</h1><p class="muted">We've emailed this tax invoice to ${esc(r.email)}. ${esc(r.next)}</p></div>
-      ${r.downloadUrl ? `<div><a class="btn" href="${esc(r.downloadUrl)}">Watch and download</a></div>` : ''}
+      ${(r.downloadLinks && r.downloadLinks.length ? r.downloadLinks : r.downloadUrl ? [{ label: '', url: r.downloadUrl }] : []).map((l) => `<div><a class="btn" href="${esc(l.url)}">Watch and download${l.label ? ': ' + esc(l.label) : ''}</a></div>`).join('')}
       <div class="invoice">
         <div class="top">
           <div class="stack" style="gap:4px"><h2>Tax invoice</h2><span class="muted">${esc(r.business.name)} · ABN ${esc(r.business.abn)}</span><span class="muted">${esc(r.business.location)} · ${esc(r.business.email)}</span></div>
