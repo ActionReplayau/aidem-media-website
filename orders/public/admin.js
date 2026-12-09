@@ -235,8 +235,10 @@
           r.badEmail ? `${r.badEmail} with no usable email (skipped)` : '',
           r.missingStudent ? `${r.missingStudent} with no student name` : '',
         ].filter(Boolean);
-        step.innerHTML = `<p><strong>${r.toImport}</strong> paid order${r.toImport === 1 ? '' : 's'} for <strong>${esc(r.item)}</strong> to import: ${r.download} download, ${r.usb} USB.${extra.length ? '<br><span class="small muted">' + esc(extra.join(' · ')) + '</span>' : ''}</p>
-          <div class="row">${r.items.length > 1 ? `<span class="small muted">Wrong product? Choose the file again.</span>` : ''}<button class="btn" id="wix-go" ${r.toImport ? '' : 'disabled'}>Import ${r.toImport} order${r.toImport === 1 ? '' : 's'}</button></div>`;
+        const blocked = r.unmatchedNights && r.unmatchedNights.length;
+        step.innerHTML = `<p><strong>${r.toImport}</strong> paid order${r.toImport === 1 ? '' : 's'} for <strong>${esc(r.item)}</strong> to import: ${r.download} download, ${r.usb} USB.${r.byNight && r.byNight.length ? '<br>' + r.byNight.map((n) => `${esc(n.label)}: ${n.count}`).join(' · ') : ''}${extra.length ? '<br><span class="small muted">' + esc(extra.join(' · ')) + '</span>' : ''}</p>
+          ${blocked ? `<p class="error">The Wix file has ${r.unmatchedNights.map((x) => '"' + esc(x) + '"').join(', ')}, but this concert has no night with that name. In Edit concert, add the nights (for example Night 1, Night 2, Night 3), save, then choose the file again.</p>` : ''}
+          <div class="row">${r.items.length > 1 ? `<span class="small muted">Wrong product? Choose the file again.</span>` : ''}<button class="btn" id="wix-go" ${r.toImport && !blocked ? '' : 'disabled'}>Import ${r.toImport} order${r.toImport === 1 ? '' : 's'}</button></div>`;
         step.hidden = false;
         $('#wix-go').addEventListener('click', (e) => { busy(e.target, true, 'Importing…'); wixCheck(r.item, true).finally(() => busy(e.target, false)); });
       } catch (err) { flash(msg, err.message); }

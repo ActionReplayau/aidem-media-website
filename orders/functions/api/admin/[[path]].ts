@@ -176,6 +176,19 @@ const routes: Record<string, Handler> = {
     const item = body.item ?? (itemList.length === 1 ? itemList[0].name : null);
     if (item == null) return json({ items: itemList, needItem: true });
 
+    // Multi-night concerts: Wix puts the night in the variant, e.g. "Performance:Night 2 | Type:USB".
+    // Match it to this concert's nights by name, or "Night 2" to the 2nd night.
+    const nights = await getNights(env, c.id);
+    const findNight = (name: string) => {
+      if (!name) return null;
+      const k = name.toLowerCase();
+      const exact = nights.find((x) => x.label.trim().toLowerCase() === k)
+        || nights.find((x) => x.label.toLowerCase().includes(k) || k.includes(x.label.trim().toLowerCase()));
+      if (exact) return exact;
+      const num = k.match(/^(?:night|show|performance|session)\s*(\d+)$/);
+      return num && nights[Number(num[1]) - 1] ? nights[Number(num[1]) - 1] : null;
+    };
+    const unmatched = new Set<string>();
     const seenOrder = new Map<string, number>();
     const parsed: any[] = [];
     let notPaid = 0;
@@ -193,7 +206,11 @@ const routes: Record<string, Handler> = {
       const shipping = n === 1 ? cents(get(r, 'shipping rate')) : 0;
       const delivery = get(r, 'delivery method');
       const when = new Date(`${get(r, 'date created')} ${get(r, 'time created') || get(r, 'time')} UTC`);
+      const perf = (get(r, 'variant').match(/(?:performance|night|show|session)\s*:\s*([^|]+)/i) || [])[1]?.trim() || '';
+      const night = findNight(perf);
+      if (perf && !night) unmatched.add(perf);
       parsed.push({
+        perf, night,
         ref: n === 1 ? wixNo : `${wixNo}-${n}`,
         email: clean(get(r, 'contact email'), 254).toLowerCase(),
         parentName: clean(get(r, 'recipient name') || get(r, 'billing name'), 80) || null,
@@ -219,13 +236,22 @@ const routes: Record<string, Handler> = {
       items: itemList, item, toImport: fresh.length, already: parsed.length - fresh.length - badEmail, notPaid, badEmail,
       usb: fresh.filter((p) => p.format === 'usb').length, download: fresh.filter((p) => p.format === 'download').length,
       missingStudent: fresh.filter((p) => !p.student).length,
+      byNight: nights.map((n) => ({ label: n.label, count: fresh.filter((p) => p.night?.id === n.id).length })).filter((x) => x.count),
+      // Nights in the Wix file that this concert doesn't have (add or rename nights in Edit concert to match).
+      unmatchedNights: [...unmatched],
     };
     if (!body.save) return json(summary);
-    const stmts = fresh.map((p) => env.DB.prepare(`INSERT INTO orders (id, token, concert_id, email, parent_name, phone, student, class, format, phase,
+    if (unmatched.size) fail(400, `This concert has no night matching ${[...unmatched].map((x) => '"' + x + '"').join(', ')}. Add those nights in Edit concert first.`);
+    const stmts: D1PreparedStatement[] = [];
+    for (const p of fresh) {
+      const id = randomId(12);
+      stmts.push(env.DB.prepare(`INSERT INTO orders (id, token, concert_id, email, parent_name, phone, student, class, format, phase, nights_text,
         qty, unit_price, subtotal, total, status, provider, provider_ref, created_at, paid_at, note)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'bulk', ?, ?, ?, ?, 'paid', 'wix', ?, COALESCE(?, datetime('now')), COALESCE(?, datetime('now')), ?)`)
-      .bind(randomId(12), randomId(16), c.id, p.email, p.parentName, p.phone, p.student, p.klass, p.format,
-        p.qty, p.price, p.price * p.qty, p.total, p.ref, p.paidAt, p.paidAt, p.note));
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'bulk', ?, ?, ?, ?, ?, 'paid', 'wix', ?, COALESCE(?, datetime('now')), COALESCE(?, datetime('now')), ?)`)
+        .bind(id, randomId(16), c.id, p.email, p.parentName, p.phone, p.student, p.klass, p.format, p.night ? p.night.label : '',
+          p.qty, p.price, p.price * p.qty, p.total, p.ref, p.paidAt, p.paidAt, p.note));
+      if (p.night) stmts.push(env.DB.prepare('INSERT OR IGNORE INTO order_nights (order_id, night_id) VALUES (?, ?)').bind(id, p.night.id));
+    }
     for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
     return json({ ...summary, imported: fresh.length });
   },
