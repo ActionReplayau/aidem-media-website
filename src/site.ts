@@ -8,9 +8,9 @@ export const site = {
   location: 'Beaconsfield VIC',
   abn: '77 610 944 226',
 
-  // Parents order here. For the 2026 season this is the current Wix ordering page.
+  // Parents order here (the concert ordering system).
   // When the new ordering system is ready, change this one line.
-  orderUrl: 'https://www.aidemmedia.com.au/concert-production-orders',
+  orderUrl: 'https://orders.aidemmedia.com.au',
 
   actionReplayUrl: 'https://actionreplay.com.au',
 

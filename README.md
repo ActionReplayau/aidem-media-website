@@ -6,7 +6,7 @@ Static website for aidemmedia.com.au, built with Astro and hosted on Cloudflare 
 
 Phone, email, ABN, the concert order link and the testimonial all live in `src/site.ts`.
 
-- `orderUrl`: where every "Order" button goes. For the 2026 season it is the current Wix order page. Change it when the new ordering system is ready, and before the domain moves off Wix.
+- `orderUrl`: where every "Order" button goes. It points to the concert ordering system at https://orders.aidemmedia.com.au.
 - `showPlaceholders`: while `true`, wording that still needs Matt's real copy is highlighted in yellow. Set it to `false` once all of it is replaced.
 
 ## Pages
