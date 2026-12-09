@@ -16,3 +16,7 @@ export const business = {
 };
 
 export const orderNo = (n: number | null | undefined) => (n ? business.orderPrefix + n : '');
+
+// Orders brought in from the old Wix site keep their Wix number instead of taking an AM- invoice number.
+export const orderLabel = (o: { order_no: number | null | undefined; provider?: string | null; provider_ref?: string | null }) =>
+  o.order_no ? orderNo(o.order_no) : o.provider === 'wix' && o.provider_ref ? 'Wix ' + o.provider_ref : '';
