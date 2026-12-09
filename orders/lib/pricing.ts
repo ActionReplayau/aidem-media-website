@@ -10,6 +10,8 @@ export interface OrderInput {
   student?: string;
   klass?: string;
   email?: string;
+  parentName?: string;
+  phone?: string;
   discount?: string;
 }
 
@@ -72,6 +74,11 @@ export async function quote(env: Env, input: OrderInput, { strict, ip = '' }: { 
     if (klass && list.length && !list.includes(klass)) problems.push('choose a class from the list');
   }
 
+  const parentName = clean(input.parentName, 80);
+  if (!parentName) problems.push('enter your name');
+  const phone = clean(input.phone, 30);
+  if ((phone.match(/\d/g) || []).length < 8) problems.push('enter a phone number');
+
   const email = clean(input.email, 254).toLowerCase();
   if (!isEmail(email)) problems.push('enter a valid email');
 
@@ -100,7 +107,7 @@ export async function quote(env: Env, input: OrderInput, { strict, ip = '' }: { 
 
   return {
     concert: c, nights, chosen, bulk, format: format as 'usb' | 'download' | null,
-    student: askStudent ? student : null, klass: askStudent ? klass : null, email,
+    student: askStudent ? student : null, klass: askStudent ? klass : null, email, parentName, phone,
     qty, unit, subtotal, discount, discountCode, discountError, total: subtotal - discount, problems,
   };
 }

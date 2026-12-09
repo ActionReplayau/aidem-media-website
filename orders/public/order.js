@@ -119,6 +119,8 @@
       student: $('student').value.trim(),
       klass: (pick ? $('klass-select').value : $('klass').value).trim(),
       email: $('email').value.trim(),
+      parentName: $('parent-name').value.trim(),
+      phone: $('phone').value.trim(),
       discount: $('promo').value.trim(),
     };
   }
@@ -126,7 +128,7 @@
   function saveDraft() {
     if (!concert) return;
     const v = formValues();
-    store.set('am-draft-' + concert.id, { format: v.format, nights: v.nights, student: v.student, klass: v.klass, email: v.email, discount: v.discount });
+    store.set('am-draft-' + concert.id, { format: v.format, nights: v.nights, student: v.student, klass: v.klass, email: v.email, parentName: v.parentName, phone: v.phone, discount: v.discount });
   }
 
   function restoreDraft() {
@@ -135,7 +137,7 @@
       // Ordering another concert: carry over the details they already typed.
       const last = getCart().slice(-1)[0];
       if (!last) return;
-      d = { student: last.student, klass: last.klass, email: last.email };
+      d = { student: last.student, klass: last.klass, email: last.email, parentName: last.parentName, phone: last.phone };
     }
     if (d.format) { const r = document.querySelector(`input[name="format"][value="${d.format}"]`); if (r && !r.closest('[hidden]')) r.checked = true; }
     (d.nights || []).forEach((id) => { const i = document.querySelector(`input[name="night"][value="${id}"]`); if (i) i.checked = true; });
@@ -143,6 +145,8 @@
     $('klass').value = d.klass || '';
     if (d.klass) $('klass-select').value = d.klass;
     $('email').value = d.email || '';
+    $('parent-name').value = d.parentName || '';
+    $('phone').value = d.phone || '';
     $('promo').value = d.discount || '';
   }
 
@@ -204,6 +208,7 @@
       ${items.map((it) => `
         <div class="cart-item"><span><strong>${esc(it.school)}, ${esc(it.title)}</strong></span>${it === cur ? '' : `<button type="button" class="linkbtn" data-remove="${it.concertId}">Remove</button>`}</div>
         ${itemRows(it)}`).join('<hr>')}
+      <div><span>Ordered by</span><span>${esc(cur.parentName)}, ${esc(cur.phone)}</span></div>
       <div><span>Email</span><span>${esc(cur.email)}</span></div>
       <div class="total"><span>Total (incl. GST)</span><span>${money(total)}</span></div>`;
     $('s4-next').textContent = several
@@ -264,6 +269,8 @@
     if (!v.format) problems.push('choose USB or download');
     if (c.askStudent && !v.student) problems.push("enter the eldest student's name");
     if (c.askStudent && !v.klass) problems.push('choose the class');
+    if (!v.parentName) problems.push('enter your name');
+    if ((v.phone.match(/\d/g) || []).length < 8) problems.push('enter a phone number');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) problems.push('enter a valid email');
     if (problems.length) { $('order-err').textContent = 'Please ' + problems.join(', ') + '.'; $('order-err').hidden = false; return; }
     try {
@@ -295,8 +302,8 @@
     const original = b.textContent;
     b.textContent = 'Please wait…';
     try {
-      const email = formValues().email;
-      const items = saveToCart().map((i) => ({ concertId: i.concertId, code: i.code, format: i.format, nights: i.nights, student: i.student, klass: i.klass, email, discount: i.discount }));
+      const { email, parentName, phone } = formValues();
+      const items = saveToCart().map((i) => ({ concertId: i.concertId, code: i.code, format: i.format, nights: i.nights, student: i.student, klass: i.klass, email, parentName, phone, discount: i.discount }));
       const r = await api('/api/checkout', { items, provider: b.dataset.pay });
       window.location.href = r.redirect;
     } catch (err) {

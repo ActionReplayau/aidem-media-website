@@ -110,6 +110,9 @@ export function ensureSchema(env: Env): Promise<void> {
       // Added after launch: orders paid together in one checkout share a group_id.
       await env.DB.prepare('ALTER TABLE orders ADD COLUMN group_id TEXT').run().catch(() => undefined);
       await env.DB.prepare('CREATE INDEX IF NOT EXISTS orders_group ON orders(group_id)').run();
+      // Added 9 Dec 2026: name and phone of the person ordering.
+      await env.DB.prepare('ALTER TABLE orders ADD COLUMN parent_name TEXT').run().catch(() => undefined);
+      await env.DB.prepare('ALTER TABLE orders ADD COLUMN phone TEXT').run().catch(() => undefined);
     });
     ready.catch(() => { ready = null; });
   }
@@ -142,6 +145,7 @@ export interface Night { id: number; concert_id: number; label: string; position
 
 export interface Order {
   id: string; token: string; order_no: number | null; concert_id: number; email: string;
+  parent_name: string | null; phone: string | null;
   student: string | null; class: string | null; format: 'usb' | 'download'; phase: 'bulk' | 'after';
   nights_text: string; qty: number; unit_price: number; subtotal: number; discount: number;
   discount_code: string | null; total: number; status: 'pending' | 'paid' | 'refunded';
