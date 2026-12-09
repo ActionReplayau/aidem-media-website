@@ -338,7 +338,7 @@
 
   // ---------- concert editor ----------
   async function editConcert(id) {
-    let c = { school: '', title: '', performed: '', access_code: randomCode(), visible: 0, usb_enabled: 1, usb_cutoff: '', orders_close: '',
+    let c = { school: '', title: '', performed: '', year: new Date().getFullYear(), access_code: randomCode(), visible: 0, usb_enabled: 1, usb_cutoff: '', orders_close: '',
       price_usb: 4000, price_download: 3500, class_list: '', download_url: '', commission_pct: 0, delete_students_after: '' };
     let nights = [], pdf = null, logo = null;
     if (id) ({ concert: c, nights, pdf, logo } = await api('concerts/' + id));
@@ -355,6 +355,7 @@
           </div>
           <div class="grid2">
             <label class="field">When it's on<span class="hint">Shown to parents, for example "Thursday 9 December"</span><input name="performed" value="${esc(c.performed)}"></label>
+            <label class="field">Year<span class="hint">Parents see concerts grouped by year</span><input name="year" type="number" min="2000" max="2100" value="${esc(c.year || new Date().getFullYear())}"></label>
             <label class="field">Access code<span class="hint">Printed on the note that goes home. Letters and numbers. Leave empty for no code (anyone can order).</span><input name="access_code" value="${esc(c.access_code)}" autocapitalize="characters"></label>
           </div>
           <div class="field">School logo<span class="hint">PNG or JPG. Shown next to the school name.</span>
@@ -446,7 +447,7 @@
       e.preventDefault();
       const f = new FormData(e.target);
       const body = {
-        school: f.get('school'), title: f.get('title'), performed: f.get('performed'), access_code: f.get('access_code'),
+        school: f.get('school'), title: f.get('title'), performed: f.get('performed'), year: f.get('year'), access_code: f.get('access_code'),
         visible: f.get('visible') === 'on', usb_enabled: f.get('usb_enabled') === 'on',
         usb_cutoff: f.get('usb_cutoff'), orders_close: f.get('orders_close'),
         price_usb: toCents(f.get('price_usb')), price_download: toCents(f.get('price_download')),

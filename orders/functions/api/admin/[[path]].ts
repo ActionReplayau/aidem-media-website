@@ -6,7 +6,7 @@ import { getOrder, pdfUrl, publicView, sendDownloadLink, sendReceipt } from '../
 import { orderLabel } from '../../../lib/business';
 import * as stripe from '../../../lib/stripe';
 import * as paypal from '../../../lib/paypal';
-import { b64FromDataUrl, clean, csv, fail, gstOf, handle, isEmail, json, money, parseCsv, randomId, readJson } from '../../../lib/util';
+import { b64FromDataUrl, clean, csv, fail, gstOf, handle, isEmail, json, money, parseCsv, randomId, readJson, today } from '../../../lib/util';
 
 type Handler = (a: { env: Env; request: Request; url: URL; parts: string[]; origin: string; waitUntil: (p: Promise<unknown>) => void }) => Promise<Response>;
 
@@ -89,10 +89,10 @@ const routes: Record<string, Handler> = {
   'POST concerts': async ({ env, request }) => {
     const body = await readJson(request);
     const v = concertFields(body);
-    const r = await env.DB.prepare(`INSERT INTO concerts (school, title, performed, access_code, visible, usb_enabled, usb_cutoff, orders_close,
+    const r = await env.DB.prepare(`INSERT INTO concerts (school, title, performed, year, access_code, visible, usb_enabled, usb_cutoff, orders_close,
         price_usb, price_download, class_list, download_url, commission_pct, delete_students_after)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .bind(v.school, v.title, v.performed, v.access_code, v.visible, v.usb_enabled, v.usb_cutoff, v.orders_close,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(v.school, v.title, v.performed, v.year, v.access_code, v.visible, v.usb_enabled, v.usb_cutoff, v.orders_close,
         v.price_usb, v.price_download, v.class_list, v.download_url, v.commission_pct, v.delete_students_after).first<{ id: number }>();
     await saveExtras(env, r!.id, body);
     return json({ id: r!.id });
@@ -103,10 +103,10 @@ const routes: Record<string, Handler> = {
     if (!(await getConcert(env, id))) fail(404, 'Concert not found');
     const body = await readJson(request);
     const v = concertFields(body);
-    await env.DB.prepare(`UPDATE concerts SET school = ?, title = ?, performed = ?, access_code = ?, visible = ?, usb_enabled = ?, usb_cutoff = ?,
+    await env.DB.prepare(`UPDATE concerts SET school = ?, title = ?, performed = ?, year = ?, access_code = ?, visible = ?, usb_enabled = ?, usb_cutoff = ?,
         orders_close = ?, price_usb = ?, price_download = ?, class_list = ?, download_url = ?, commission_pct = ?, delete_students_after = ?,
         updated_at = datetime('now') WHERE id = ?`)
-      .bind(v.school, v.title, v.performed, v.access_code, v.visible, v.usb_enabled, v.usb_cutoff, v.orders_close,
+      .bind(v.school, v.title, v.performed, v.year, v.access_code, v.visible, v.usb_enabled, v.usb_cutoff, v.orders_close,
         v.price_usb, v.price_download, v.class_list, v.download_url, v.commission_pct, v.delete_students_after, id).run();
     await saveExtras(env, id, body);
     return json({ id });
@@ -390,6 +390,7 @@ function concertFields(b: any) {
   return {
     school, title, access_code, download_url,
     performed: clean(b.performed, 120),
+    year: Number(b.year) >= 2000 && Number(b.year) <= 2100 ? Math.round(Number(b.year)) : Number(today().slice(0, 4)),
     visible: b.visible ? 1 : 0,
     usb_enabled: b.usb_enabled ? 1 : 0,
     usb_cutoff: dateOrNull(b.usb_cutoff),

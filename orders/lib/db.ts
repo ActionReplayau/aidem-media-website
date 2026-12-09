@@ -113,6 +113,9 @@ export function ensureSchema(env: Env): Promise<void> {
       // Added 9 Dec 2026: name and phone of the person ordering.
       await env.DB.prepare('ALTER TABLE orders ADD COLUMN parent_name TEXT').run().catch(() => undefined);
       await env.DB.prepare('ALTER TABLE orders ADD COLUMN phone TEXT').run().catch(() => undefined);
+      // Added 9 Dec 2026: the year a concert belongs to, for grouping the parent school list.
+      await env.DB.prepare('ALTER TABLE concerts ADD COLUMN year INTEGER').run().catch(() => undefined);
+      await env.DB.prepare("UPDATE concerts SET year = CAST(strftime('%Y', created_at, '+11 hours') AS INTEGER) WHERE year IS NULL").run();
     });
     ready.catch(() => { ready = null; });
   }
@@ -125,6 +128,7 @@ export interface Concert {
   title: string;
   performed: string;
   access_code: string;
+  year: number | null;
   visible: number;
   usb_enabled: number;
   usb_cutoff: string | null;
@@ -156,7 +160,7 @@ export interface Order {
 }
 
 // Everything except the logo image itself.
-export const CONCERT_COLS = `id, school, title, performed, access_code, visible, usb_enabled, usb_cutoff, orders_close,
+export const CONCERT_COLS = `id, school, title, performed, year, access_code, visible, usb_enabled, usb_cutoff, orders_close,
   price_usb, price_download, class_list, download_url, commission_pct, delete_students_after, students_deleted_at,
   logo_type, updated_at, created_at`;
 

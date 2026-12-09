@@ -48,6 +48,8 @@ main { padding-block: 32px 64px }
 
 .schools { display: grid; gap: 10px }
 .school { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100% }
+.schools .year { margin: 12px 0 0; font-size: 1.1rem }
+.schools .year:first-child { margin-top: 0 }
 .school:hover { border-color: var(--fg) }
 .school .who { display: flex; align-items: center; gap: 16px; min-width: 0 }
 .school strong { display: block; font-weight: 600 }

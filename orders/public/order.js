@@ -49,11 +49,14 @@
       $('schools').innerHTML = `<p class="empty">No concerts are taking orders right now. If you were expecting one, email <a href="mailto:${esc(config.email || 'info@aidemmedia.com.au')}">${esc(config.email || 'info@aidemmedia.com.au')}</a>.</p>`;
       return;
     }
-    $('schools').innerHTML = schools.map((s) => `
+    const card = (s) => `
       <button class="school" type="button" data-id="${s.id}">
         <span class="who">${crest(s)}<span><strong>${esc(s.school)}</strong><small>${esc(s.title)}${s.performed ? ' · ' + esc(s.performed) : ''}</small></span></span>
         <span class="pill ${s.bulk ? 'open' : 'closed'}">${s.bulk ? 'USB or download' : 'Download only'}</span>
-      </button>`).join('');
+      </button>`;
+    // Grouped by year, newest first (the server already sorts them that way).
+    const years = [...new Set(schools.map((s) => s.year || ''))];
+    $('schools').innerHTML = years.map((y) => `${y ? `<h2 class="year">${esc(y)}</h2>` : ''}${schools.filter((s) => (s.year || '') === y).map(card).join('')}`).join('');
   }
 
   function openCodeStep(s) {
