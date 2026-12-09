@@ -1,7 +1,7 @@
 import type { Env } from './env';
 import { getConcert, getPdf, isBulk, NEXT_ORDER_NO_SQL, type Concert, type Order } from './db';
 import { downloadEmail, invoiceLines, receiptEmail, sendEmail } from './email';
-import { business, orderNo } from './business';
+import { business, orderLabel, orderNo } from './business';
 import { gstOf, hmacHex, money } from './util';
 
 export async function getOrder(env: Env, id: string) {
@@ -88,7 +88,7 @@ export async function publicView(env: Env, o: Order) {
   const linkNow = o.status === 'paid' && o.format === 'download' && o.phase === 'after' && !!c.download_url;
   return {
     status: o.status,
-    orderNo: orderNo(o.order_no),
+    orderNo: orderLabel(o),
     email: o.email,
     concert: `${c.school}, ${c.title}`,
     concertId: c.id,
@@ -98,7 +98,7 @@ export async function publicView(env: Env, o: Order) {
     total: money(o.total),
     gst: money(gstOf(o.total)),
     business: { name: business.name, abn: business.abn, location: business.location, email: business.email },
-    paidBy: o.provider === 'stripe' ? 'card' : o.provider === 'paypal' ? 'PayPal' : o.provider === 'test' ? 'test payment' : o.provider === 'free' ? 'discount code' : '',
+    paidBy: o.provider === 'stripe' ? 'card' : o.provider === 'paypal' ? 'PayPal' : o.provider === 'test' ? 'test payment' : o.provider === 'free' ? 'discount code' : o.provider === 'wix' ? 'the old Wix site' : '',
     next: o.format === 'usb'
       ? `Your USB will be sent home with ${o.class ? 'class ' + o.class : 'your child'} after the concert.`
       : linkNow ? 'Your download link is below, and in your email.' : "We'll email your download link when the concert video is ready.",

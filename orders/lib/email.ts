@@ -1,6 +1,6 @@
 import type { Env } from './env';
 import type { Concert, Order } from './db';
-import { business, orderNo } from './business';
+import { business, orderLabel } from './business';
 import { esc, gstOf, longDate, money } from './util';
 
 export interface Mail {
@@ -80,7 +80,7 @@ export function concertName(c: Concert) { return `${c.school}, ${c.title}`; }
 
 export function invoiceLines(o: Order, c: Concert) {
   const lines: [string, string][] = [
-    ['Invoice', orderNo(o.order_no)],
+    ['Invoice', orderLabel(o)],
     ['Date', longDate(o.paid_at || o.created_at)],
     ['Concert', concertName(c)],
   ];
@@ -120,7 +120,7 @@ ${row('Total paid (incl. GST)', money(o.total), true)}
   ].filter((l, i, a) => l || a[i - 1]).join('\n');
   return {
     to: o.email,
-    subject: `Your ${business.tradingName} order ${orderNo(o.order_no)}`,
+    subject: `Your ${business.tradingName} order ${orderLabel(o)}`,
     html, text,
     attachments: link && opts.pdf ? [{ filename: opts.pdf.name, content: opts.pdf.data }] : undefined,
   };
@@ -138,7 +138,7 @@ ${p('The link stays active for 30 days, so please download your copy before then
 ${p('If you have any trouble, reply to this email and we\'ll be happy to help.')}
 ${p(`<strong>Terms of use:</strong> This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.`)}
 ${p('Thanks again for choosing Aidem Media. We hope you enjoy it.')}
-<p style="margin:0;font-size:13px;color:${muted}">Order ${esc(orderNo(o.order_no))}</p>`);
+<p style="margin:0;font-size:13px;color:${muted}">Order ${esc(orderLabel(o))}</p>`);
   const text = [
     'Hi,', '',
     `Thank you for your order with Aidem Media. The video of ${concertName(c)}${nights} is ready to watch and save.`, '',
@@ -147,7 +147,7 @@ ${p('Thanks again for choosing Aidem Media. We hope you enjoy it.')}
     "If you have any trouble, reply to this email and we'll be happy to help.", '',
     "Terms of use: This video is for your personal use only. Please don't share, copy or distribute it. A lot of care goes into making it, and your support helps us keep producing high-quality videos.", '',
     'Thanks again for choosing Aidem Media. We hope you enjoy it.', '',
-    `Order ${orderNo(o.order_no)}`,
+    `Order ${orderLabel(o)}`,
   ].join('\n');
   return { to: o.email, subject: `Your concert video is ready: ${c.school}`, html, text };
 }

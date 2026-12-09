@@ -168,6 +168,14 @@
         <p id="send-msg" hidden></p>
       </div>
 
+      <div class="card stack">
+        <h2>Import orders from Wix</h2>
+        <p class="small muted">For orders placed on the old Wix site. In Wix go to Sales, Orders, then Export, and choose the file here. Imported orders keep their Wix number, appear on class lists and get download links like any other order. Parents don't get a new receipt. Importing the same file twice won't double up.</p>
+        <label class="field" style="max-width:360px">Wix orders file (.csv)<input id="wix-file" type="file" accept=".csv,text/csv"></label>
+        <div id="wix-step" hidden></div>
+        <p id="wix-msg" hidden></p>
+      </div>
+
       <div id="orders"></div>`;
 
     const filters = () => {
@@ -200,6 +208,42 @@
         flash($('#send-msg'), `Sent ${r.sent}. ${r.remaining ? r.remaining + ' still to send (send more tomorrow if you reach the daily limit).' : 'All done.'}`, true);
         setTimeout(() => concertView(id), 2500);
       } catch (err) { flash($('#send-msg'), err.message); busy(e.target, false); }
+    });
+    let wixCsv = '';
+    const wixCheck = async (item, save) => {
+      const msg = $('#wix-msg'); msg.hidden = true;
+      const step = $('#wix-step');
+      try {
+        const r = await api('import', { body: { concertId: id, csv: wixCsv, item, save } });
+        if (r.needItem) {
+          step.innerHTML = `<label class="field" style="max-width:360px">Which Wix product is this concert?<select id="wix-item"><option value="">Choose…</option>${r.items.map((x) => `<option>${esc(x.name)}</option>`).join('')}</select></label>`;
+          step.hidden = false;
+          $('#wix-item').addEventListener('change', (e) => e.target.value && wixCheck(e.target.value, false));
+          return;
+        }
+        if (save) {
+          step.hidden = true;
+          flash(msg, `Imported ${r.imported} order${r.imported === 1 ? '' : 's'}.`, true);
+          setTimeout(() => concertView(id), 2000);
+          return;
+        }
+        const extra = [
+          r.already ? `${r.already} already imported (skipped)` : '',
+          r.notPaid ? `${r.notPaid} not paid or refunded (skipped)` : '',
+          r.badEmail ? `${r.badEmail} with no usable email (skipped)` : '',
+          r.missingStudent ? `${r.missingStudent} with no student name` : '',
+        ].filter(Boolean);
+        step.innerHTML = `<p><strong>${r.toImport}</strong> paid order${r.toImport === 1 ? '' : 's'} for <strong>${esc(r.item)}</strong> to import: ${r.download} download, ${r.usb} USB.${extra.length ? '<br><span class="small muted">' + esc(extra.join(' · ')) + '</span>' : ''}</p>
+          <div class="row">${r.items.length > 1 ? `<span class="small muted">Wrong product? Choose the file again.</span>` : ''}<button class="btn" id="wix-go" ${r.toImport ? '' : 'disabled'}>Import ${r.toImport} order${r.toImport === 1 ? '' : 's'}</button></div>`;
+        step.hidden = false;
+        $('#wix-go').addEventListener('click', (e) => { busy(e.target, true, 'Importing…'); wixCheck(r.item, true).finally(() => busy(e.target, false)); });
+      } catch (err) { flash(msg, err.message); }
+    };
+    $('#wix-file').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      wixCsv = await f.text();
+      wixCheck(undefined, false);
     });
     refresh();
   }

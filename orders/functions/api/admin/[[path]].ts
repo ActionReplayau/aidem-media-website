@@ -3,10 +3,10 @@ import { CONCERT_COLS, ensureSchema, getConcert, getNights, hasPdf, housekeeping
 import { checkPassword, isAdmin, makeSession, sessionCookie } from '../../../lib/auth';
 import { emailReady, downloadEmail, sendBatch } from '../../../lib/email';
 import { getOrder, pdfUrl, publicView, sendDownloadLink, sendReceipt } from '../../../lib/orders';
-import { orderNo } from '../../../lib/business';
+import { orderLabel } from '../../../lib/business';
 import * as stripe from '../../../lib/stripe';
 import * as paypal from '../../../lib/paypal';
-import { b64FromDataUrl, clean, csv, fail, gstOf, handle, isEmail, json, money, readJson } from '../../../lib/util';
+import { b64FromDataUrl, clean, csv, fail, gstOf, handle, isEmail, json, money, parseCsv, randomId, readJson } from '../../../lib/util';
 
 type Handler = (a: { env: Env; request: Request; url: URL; parts: string[]; origin: string; waitUntil: (p: Promise<unknown>) => void }) => Promise<Response>;
 
@@ -135,7 +135,7 @@ const routes: Record<string, Handler> = {
     if (!emailReady(env)) fail(400, 'Email is not set up yet (RESEND_API_KEY).');
     const limit = Math.max(1, Math.min(100, Number(body.limit) || 90));
     const r = await env.DB.prepare(`SELECT * FROM orders WHERE concert_id = ? AND status = 'paid' AND format = 'download' AND download_sent_at IS NULL
-        ORDER BY order_no LIMIT ?`).bind(c.id, limit).all<Order>();
+        ORDER BY order_no, provider_ref LIMIT ?`).bind(c.id, limit).all<Order>();
     const list = r.results;
     if (!list.length) return json({ sent: 0, remaining: 0 });
     const pdf = (await hasPdf(env, c.id)) ? await pdfUrl(env, origin, c.id) : null;
@@ -146,19 +146,93 @@ const routes: Record<string, Handler> = {
     return json({ sent: list.length, remaining: left?.n || 0 });
   },
 
+  // Brings in orders exported from the old Wix site (Sales > Orders > Export), so they get download links
+  // and appear on class lists like any other order. They keep their Wix number and get no new receipt.
+  'POST import': async ({ env, request }) => {
+    const body = await readJson<{ concertId: number; csv: string; item?: string; save?: boolean }>(request);
+    const c = await getConcert(env, Number(body.concertId));
+    if (!c) fail(404, 'Concert not found');
+    const rows = parseCsv(String(body.csv || ''));
+    const head = (rows.shift() || []).map((h) => h.trim().toLowerCase());
+    const col = (name: string) => head.indexOf(name);
+    const need = ['order number', 'contact email', 'item', 'payment status'];
+    if (need.some((n) => col(n) < 0)) fail(400, "That doesn't look like a Wix orders export. In Wix go to Sales, Orders, then Export.");
+    const get = (r: string[], name: string) => (col(name) >= 0 ? r[col(name)] || '' : '').trim();
+    const cents = (v: string) => Math.round(parseFloat(v.replace(/[^\d.]/g, '') || '0') * 100);
+
+    const items = new Map<string, number>();
+    for (const r of rows) items.set(get(r, 'item'), (items.get(get(r, 'item')) || 0) + 1);
+    const itemList = [...items].map(([name, count]) => ({ name, count }));
+    const item = body.item ?? (itemList.length === 1 ? itemList[0].name : null);
+    if (item == null) return json({ items: itemList, needItem: true });
+
+    const seenOrder = new Map<string, number>();
+    const parsed: any[] = [];
+    let notPaid = 0;
+    for (const r of rows) {
+      const wixNo = get(r, 'order number').replace(/\D/g, '');
+      const n = (seenOrder.get(wixNo) || 0) + 1;
+      seenOrder.set(wixNo, n);
+      if (get(r, 'item') !== item) continue;
+      const qty = Math.max(1, parseInt(get(r, 'qty'), 10) || 1);
+      if (!/^paid$/i.test(get(r, 'payment status')) || (parseInt(get(r, 'quantity refunded'), 10) || 0) >= qty) { notPaid++; continue; }
+      const custom = get(r, 'custom text');
+      const m = custom.match(/name\s*:\s*([\s\S]*?)\s*\|\s*[^|:]*class\s*:\s*([\s\S]*)$/i);
+      const digits = (get(r, 'recipient phone') || get(r, 'billing phone')).replace(/[^\d+]/g, '').replace(/^\+?61(\d{9})$/, '0$1');
+      const price = cents(get(r, 'price'));
+      const shipping = n === 1 ? cents(get(r, 'shipping rate')) : 0;
+      const delivery = get(r, 'delivery method');
+      const when = new Date(`${get(r, 'date created')} ${get(r, 'time created') || get(r, 'time')} UTC`);
+      parsed.push({
+        ref: n === 1 ? wixNo : `${wixNo}-${n}`,
+        email: clean(get(r, 'contact email'), 254).toLowerCase(),
+        parentName: clean(get(r, 'recipient name') || get(r, 'billing name'), 80) || null,
+        phone: digits.slice(0, 30) || null,
+        student: clean(m ? m[1] : custom, 80) || null,
+        klass: clean(m ? m[2] : '', 30).toUpperCase() || null,
+        format: /usb/i.test(get(r, 'variant')) ? 'usb' : 'download',
+        qty, price, total: price * qty + shipping,
+        // Wix times are Melbourne time; store UTC like every other order (AEDT is UTC+11 during concert season).
+        paidAt: isNaN(when.getTime()) ? null : new Date(when.getTime() - 11 * 3600_000).toISOString().slice(0, 19).replace('T', ' '),
+        note: `Imported from Wix order ${wixNo}${delivery ? ' (' + delivery + ')' : ''}.`,
+      });
+    }
+    const existing = new Set<string>();
+    for (let i = 0; i < parsed.length; i += 50) {
+      const refs = parsed.slice(i, i + 50).map((p) => p.ref);
+      const r = await env.DB.prepare(`SELECT provider_ref FROM orders WHERE provider = 'wix' AND provider_ref IN (${refs.map(() => '?').join(',')})`).bind(...refs).all<{ provider_ref: string }>();
+      r.results.forEach((x) => existing.add(x.provider_ref));
+    }
+    const fresh = parsed.filter((p) => !existing.has(p.ref) && isEmail(p.email));
+    const badEmail = parsed.filter((p) => !existing.has(p.ref) && !isEmail(p.email)).length;
+    const summary = {
+      items: itemList, item, toImport: fresh.length, already: parsed.length - fresh.length - badEmail, notPaid, badEmail,
+      usb: fresh.filter((p) => p.format === 'usb').length, download: fresh.filter((p) => p.format === 'download').length,
+      missingStudent: fresh.filter((p) => !p.student).length,
+    };
+    if (!body.save) return json(summary);
+    const stmts = fresh.map((p) => env.DB.prepare(`INSERT INTO orders (id, token, concert_id, email, parent_name, phone, student, class, format, phase,
+        qty, unit_price, subtotal, total, status, provider, provider_ref, created_at, paid_at, note)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'bulk', ?, ?, ?, ?, 'paid', 'wix', ?, COALESCE(?, datetime('now')), COALESCE(?, datetime('now')), ?)`)
+      .bind(randomId(12), randomId(16), c.id, p.email, p.parentName, p.phone, p.student, p.klass, p.format,
+        p.qty, p.price, p.price * p.qty, p.total, p.ref, p.paidAt, p.paidAt, p.note));
+    for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+    return json({ ...summary, imported: fresh.length });
+  },
+
   // ---------- Orders ----------
   'GET orders': async ({ env, url }) => {
     const { where, binds } = orderFilter(url);
     const r = await env.DB.prepare(`SELECT o.*, c.school, c.title FROM orders o JOIN concerts c ON c.id = o.concert_id
         ${where} ORDER BY COALESCE(o.paid_at, o.created_at) DESC LIMIT 2000`).bind(...binds).all();
-    return json({ orders: r.results.map((o: any) => ({ ...o, orderNo: orderNo(o.order_no) })) });
+    return json({ orders: r.results.map((o: any) => ({ ...o, orderNo: orderLabel(o) })) });
   },
 
   'GET order': async ({ env, parts }) => {
     const o = await getOrder(env, parts[1]);
     if (!o) fail(404, 'Order not found');
     const c = await getConcert(env, o.concert_id);
-    return json({ order: { ...o, orderNo: orderNo(o.order_no) }, concert: c, view: await publicView(env, o) });
+    return json({ order: { ...o, orderNo: orderLabel(o) }, concert: c, view: await publicView(env, o) });
   },
 
   'PUT order': async ({ env, request, parts }) => {
@@ -196,6 +270,7 @@ const routes: Record<string, Handler> = {
       if (!(amount > 0 && amount <= left)) fail(400, `Refund must be between $0.01 and ${money(left)}.`);
       // Orders paid together share one payment, so always say how much, or the whole payment would be refunded.
       const partial = amount < o.total || o.refund_amount > 0 || !!o.group_id;
+      if (o.provider === 'wix') fail(400, 'This order was paid on the old Wix site. Refund it in Wix.');
       if (o.provider === 'stripe') {
         if (!o.payment_ref) fail(400, 'No Stripe payment found for this order. Refund it in Stripe.');
         await stripe.refund(env, o.payment_ref, partial ? amount : undefined);
@@ -221,13 +296,13 @@ const routes: Record<string, Handler> = {
     let body: string;
     if (kind === 'emails.csv') {
       const seen = new Set<string>();
-      body = csv([['Email', 'Name', 'Phone', 'Order', 'Format', 'Nights'], ...r.results.filter((o) => !seen.has(o.email) && seen.add(o.email)).map((o) => [o.email, o.parent_name, o.phone, orderNo(o.order_no), o.format === 'usb' ? 'USB' : 'Download', o.nights_text])]);
+      body = csv([['Email', 'Name', 'Phone', 'Order', 'Format', 'Nights'], ...r.results.filter((o) => !seen.has(o.email) && seen.add(o.email)).map((o) => [o.email, o.parent_name, o.phone, orderLabel(o), o.format === 'usb' ? 'USB' : 'Download', o.nights_text])]);
     } else {
       const commission = concert.commission_pct || 0;
       body = csv([
         ['Order', 'Paid', 'Class', 'Student', 'Format', 'Nights', 'Qty', 'Email', 'Ordered by', 'Phone', 'Subtotal', 'Discount', 'Discount code', 'Total', 'GST', 'Refunded', 'Paid by', 'Download link sent', ...(commission ? ['School commission'] : [])],
         ...r.results.map((o) => [
-          orderNo(o.order_no), o.paid_at, o.class, o.student, o.format === 'usb' ? 'USB' : 'Download', o.nights_text, o.qty, o.email, o.parent_name, o.phone,
+          orderLabel(o), o.paid_at, o.class, o.student, o.format === 'usb' ? 'USB' : 'Download', o.nights_text, o.qty, o.email, o.parent_name, o.phone,
           (o.subtotal / 100).toFixed(2), (o.discount / 100).toFixed(2), o.discount_code, (o.total / 100).toFixed(2), (gstOf(o.total) / 100).toFixed(2),
           (o.refund_amount / 100).toFixed(2), o.provider, o.download_sent_at || '',
           ...(commission ? [(((o.total - o.refund_amount) * commission) / 10000).toFixed(2)] : []),
@@ -245,12 +320,12 @@ const routes: Record<string, Handler> = {
 
   'GET classlist': async ({ env, url }) => {
     const { where, binds, concert, night } = await exportFilter(env, url);
-    const r = await env.DB.prepare(`SELECT o.order_no, o.class, o.student, o.format, o.nights_text, o.qty FROM orders o ${where}
+    const r = await env.DB.prepare(`SELECT o.order_no, o.provider, o.provider_ref, o.class, o.student, o.format, o.nights_text, o.qty FROM orders o ${where}
         ORDER BY o.class COLLATE NOCASE, o.student COLLATE NOCASE`).bind(...binds).all<Order>();
     return json({
       concert: { school: concert.school, title: concert.title, performed: concert.performed },
       night: night?.label || null,
-      rows: r.results.map((o) => ({ ...o, orderNo: orderNo(o.order_no) })),
+      rows: r.results.map((o) => ({ ...o, orderNo: orderLabel(o) })),
     });
   },
 
