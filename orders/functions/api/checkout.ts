@@ -40,9 +40,9 @@ export const onRequestPost: PagesFunction<Env> = (ctx) => handle(async () => {
   const origin = new URL(request.url).origin;
 
   await env.DB.batch(orders.flatMap(({ q, id, token, nightsText }) => [
-    env.DB.prepare(`INSERT INTO orders (id, token, concert_id, email, student, class, format, phase, nights_text, qty, unit_price, subtotal, discount, discount_code, total, provider, group_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(id, token, q.concert.id, q.email, q.student, q.klass, q.format, q.bulk ? 'bulk' : 'after', nightsText, q.qty, q.unit, q.subtotal, q.discount, q.discountCode, q.total, provider, groupId),
+    env.DB.prepare(`INSERT INTO orders (id, token, concert_id, email, parent_name, phone, student, class, format, phase, nights_text, qty, unit_price, subtotal, discount, discount_code, total, provider, group_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, token, q.concert.id, q.email, q.parentName, q.phone, q.student, q.klass, q.format, q.bulk ? 'bulk' : 'after', nightsText, q.qty, q.unit, q.subtotal, q.discount, q.discountCode, q.total, provider, groupId),
     ...q.chosen.map((n) => env.DB.prepare('INSERT INTO order_nights (order_id, night_id) VALUES (?, ?)').bind(id, n.id)),
   ]));
 

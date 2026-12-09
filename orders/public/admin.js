@@ -150,7 +150,7 @@
           ${nights.length > 1 ? `<label class="field">Night<select id="f-night"><option value="">All nights</option>${nights.map((n) => `<option value="${n.id}">${esc(n.label)}</option>`).join('')}</select></label>` : ''}
           <label class="field">Format<select id="f-format"><option value="">USB and download</option><option value="usb">USB only</option><option value="download">Download only</option></select></label>
           <label class="field">Show<select id="f-status"><option value="paid">Paid</option><option value="refunded">Refunded</option><option value="pending">Unfinished checkouts</option><option value="all">Everything</option></select></label>
-          <label class="field">Search<input id="f-q" placeholder="Order no, email, student or class"></label>
+          <label class="field">Search<input id="f-q" placeholder="Order no, name, phone, email, student or class"></label>
         </div>
         <div class="row">
           <a class="btn ghost sm" id="x-orders">Download spreadsheet</a>
@@ -239,6 +239,10 @@
         <div class="grid2">
           <label class="field">Student<input name="student" value="${esc(o.student || '')}"></label>
           <label class="field">Class<input name="class" value="${esc(o.class || '')}"></label>
+        </div>
+        <div class="grid2">
+          <label class="field">Ordered by<input name="parent_name" value="${esc(o.parent_name || '')}"></label>
+          <label class="field">Phone<input name="phone" type="tel" value="${esc(o.phone || '')}"></label>
         </div>
         <label class="field">Email<input name="email" type="email" value="${esc(o.email)}"></label>
         <label class="field">Note (only you see this)<input name="note" value="${esc(o.note || '')}"></label>
@@ -472,7 +476,7 @@
     app.innerHTML = `
       <div class="stack"><span class="label">Admin</span><h1>Find an order</h1></div>
       <form class="card" id="find"><div class="filters">
-        <label class="field" style="flex:3 1 260px">Order number, email, student or class<input id="q" autofocus></label>
+        <label class="field" style="flex:3 1 260px">Order number, name, phone, email, student or class<input id="q" autofocus></label>
         <label class="field">Show<select id="s"><option value="all">Everything</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></label>
         <div><button class="btn" type="submit">Search</button></div>
       </div></form>

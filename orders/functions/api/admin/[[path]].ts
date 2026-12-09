@@ -164,11 +164,11 @@ const routes: Record<string, Handler> = {
   'PUT order': async ({ env, request, parts }) => {
     const o = await getOrder(env, parts[1]);
     if (!o) fail(404, 'Order not found');
-    const b = await readJson<{ email?: string; student?: string; class?: string; note?: string }>(request);
+    const b = await readJson<{ email?: string; parent_name?: string; phone?: string; student?: string; class?: string; note?: string }>(request);
     const email = clean(b.email ?? o.email, 254).toLowerCase();
     if (!isEmail(email)) fail(400, 'That email address does not look right.');
-    await env.DB.prepare('UPDATE orders SET email = ?, student = ?, class = ?, note = ? WHERE id = ?')
-      .bind(email, clean(b.student ?? o.student, 80) || null, clean(b.class ?? o.class, 30).toUpperCase() || null, clean(b.note ?? o.note, 500) || null, o.id).run();
+    await env.DB.prepare('UPDATE orders SET email = ?, parent_name = ?, phone = ?, student = ?, class = ?, note = ? WHERE id = ?')
+      .bind(email, clean(b.parent_name ?? o.parent_name, 80) || null, clean(b.phone ?? o.phone, 30) || null, clean(b.student ?? o.student, 80) || null, clean(b.class ?? o.class, 30).toUpperCase() || null, clean(b.note ?? o.note, 500) || null, o.id).run();
     return json({ ok: true });
   },
 
@@ -221,13 +221,13 @@ const routes: Record<string, Handler> = {
     let body: string;
     if (kind === 'emails.csv') {
       const seen = new Set<string>();
-      body = csv([['Email', 'Order', 'Format', 'Nights'], ...r.results.filter((o) => !seen.has(o.email) && seen.add(o.email)).map((o) => [o.email, orderNo(o.order_no), o.format === 'usb' ? 'USB' : 'Download', o.nights_text])]);
+      body = csv([['Email', 'Name', 'Phone', 'Order', 'Format', 'Nights'], ...r.results.filter((o) => !seen.has(o.email) && seen.add(o.email)).map((o) => [o.email, o.parent_name, o.phone, orderNo(o.order_no), o.format === 'usb' ? 'USB' : 'Download', o.nights_text])]);
     } else {
       const commission = concert.commission_pct || 0;
       body = csv([
-        ['Order', 'Paid', 'Class', 'Student', 'Format', 'Nights', 'Qty', 'Email', 'Subtotal', 'Discount', 'Discount code', 'Total', 'GST', 'Refunded', 'Paid by', 'Download link sent', ...(commission ? ['School commission'] : [])],
+        ['Order', 'Paid', 'Class', 'Student', 'Format', 'Nights', 'Qty', 'Email', 'Ordered by', 'Phone', 'Subtotal', 'Discount', 'Discount code', 'Total', 'GST', 'Refunded', 'Paid by', 'Download link sent', ...(commission ? ['School commission'] : [])],
         ...r.results.map((o) => [
-          orderNo(o.order_no), o.paid_at, o.class, o.student, o.format === 'usb' ? 'USB' : 'Download', o.nights_text, o.qty, o.email,
+          orderNo(o.order_no), o.paid_at, o.class, o.student, o.format === 'usb' ? 'USB' : 'Download', o.nights_text, o.qty, o.email, o.parent_name, o.phone,
           (o.subtotal / 100).toFixed(2), (o.discount / 100).toFixed(2), o.discount_code, (o.total / 100).toFixed(2), (gstOf(o.total) / 100).toFixed(2),
           (o.refund_amount / 100).toFixed(2), o.provider, o.download_sent_at || '',
           ...(commission ? [(((o.total - o.refund_amount) * commission) / 10000).toFixed(2)] : []),
@@ -381,8 +381,10 @@ function orderFilter(url: URL) {
   const q = clean(p.get('q'), 100);
   if (q) {
     const n = /^(?:AM-?)?(\d+)$/i.exec(q);
-    if (n) { conds.push('o.order_no = ?'); binds.push(Number(n[1])); }
-    else { conds.push('(o.email LIKE ? OR o.student LIKE ? OR o.class LIKE ?)'); binds.push(`%${q}%`, `%${q}%`, q); }
+    const digits = q.replace(/[\s()+-]/g, '');
+    if (n && n[1].length < 6) { conds.push('o.order_no = ?'); binds.push(Number(n[1])); }
+    else if (/^\d{6,}$/.test(digits)) { conds.push("REPLACE(REPLACE(o.phone, ' ', ''), '-', '') LIKE ?"); binds.push(`%${digits}%`); }
+    else { conds.push('(o.email LIKE ? OR o.student LIKE ? OR o.class LIKE ? OR o.parent_name LIKE ? OR o.phone LIKE ?)'); binds.push(`%${q}%`, `%${q}%`, q, `%${q}%`, `%${q}%`); }
   }
   return { where: conds.length ? 'WHERE ' + conds.join(' AND ') : '', binds };
 }
