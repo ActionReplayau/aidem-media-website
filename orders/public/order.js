@@ -57,6 +57,11 @@
   }
 
   function openCodeStep(s) {
+    if (s.open) {
+      track('code', s.id);
+      unlock(s.id, '').catch(() => go(1));
+      return;
+    }
     concert = null;
     $('s2-school').textContent = s.school;
     $('s2-crest').innerHTML = crest(s, true);
