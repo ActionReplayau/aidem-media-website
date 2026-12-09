@@ -8,7 +8,7 @@ export const business = {
   phone: '0433 416 369',
   website: 'https://www.aidemmedia.com.au',
   // Where the "Privacy policy" link on the order pages goes.
-  privacyUrl: 'https://aidem-media-website.pages.dev/privacy',
+  privacyUrl: 'https://aidemmedia.com.au/privacy',
   // Invoice numbers start after this number (first order is AM-1001).
   firstOrderNo: 1001,
   orderPrefix: 'AM-',
