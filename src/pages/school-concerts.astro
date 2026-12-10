@@ -1,6 +1,7 @@
 ---
 import ServicePage from '../components/ServicePage.astro';
 import Ph from '../components/Ph.astro';
+import { featuredReview } from '../site';
 ---
 <ServicePage slug="school-concerts" heading="Your school concert,<br>filmed and ready to order." description="School concert filming in Melbourne's south-east. Free for schools, with simple online ordering for parents." showOrder bookLabel="Book us for your school">
   <Ph slot="lead">We film the whole performance and give parents a simple way to order their copy, with no forms or cash handling for the school office.</Ph>
@@ -14,6 +15,16 @@ import Ph from '../components/Ph.astro';
         <div><span class="label">Ordering</span><p><Ph>We give you a note to send home with the link to order. Parents order online.</Ph></p></div>
         <div><span class="label">Delivery</span><p><Ph>Parents choose a USB or a download, ready to watch and keep.</Ph></p></div>
       </div>
+    </div>
+  </section>
+
+  <section class="no-top">
+    <div class="wrap stack" style="gap:32px">
+      <span class="label">What schools say</span>
+      <figure class="quote featured">
+        <blockquote>{featuredReview.quote}</blockquote>
+        <figcaption><strong>{featuredReview.name}</strong> · {featuredReview.source}</figcaption>
+      </figure>
     </div>
   </section>
 
