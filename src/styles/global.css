@@ -42,7 +42,7 @@ nav.main a:hover, nav.main a[aria-current="page"] { color: var(--accent-dark) }
 .menu nav a { text-decoration: none; padding: 12px 0; border-top: 1px solid var(--band-line); font-weight: 500 }
 .menu nav a[aria-current="page"] { color: var(--accent-dark) }
 .menu nav .btn { margin-top: 12px; text-align: center; border-top: 0 }
-@media (max-width: 920px) {
+@media (max-width: 1079px) {
   header.site { position: relative }
   nav.main, header.site .wrap > .btn { display: none }
   .menu { display: block }
