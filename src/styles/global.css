@@ -179,4 +179,7 @@ footer .small { grid-column: 1 / -1; font-size: 0.8rem; border-top: 1px solid va
 .reviews .quote { align-content: start }
 .reviews .quote blockquote { font-size: 1.25rem }
 .rating { color: var(--muted) }
+.quote.featured { max-width: 860px }
+.quote.featured blockquote { font-size: clamp(1.3rem, 2.2vw, 1.6rem) }
+.quote.featured strong { color: var(--fg); font-weight: 600 }
 @media (max-width: 860px) { .reviews { grid-template-columns: minmax(0, 1fr) } }

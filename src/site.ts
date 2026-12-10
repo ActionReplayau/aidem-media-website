@@ -46,6 +46,13 @@ export const testimonial = {
 
 // More genuine Google reviews for the About us page, word for word.
 // Eldrige Joseph's review is trimmed to its second paragraph (marked with …); the wording is unchanged.
+// From the old Wix site (Matt supplied, 10 Dec 2026). Word for word.
+export const featuredReview = {
+  quote: "I am so impressed with the quality of the school musical DVD and USB that were created by Matt and his Aidem Media team! The filming and editing were excellent, and the finished product captured the energy and excitement of the live performance perfectly. I especially appreciate the attention to detail and the personalised touches that were added to make the DVD and USB feel like a special keepsake for the students and their families. Matt clearly cares about his work and takes pride in delivering a quality product. I would highly recommend this company to anyone looking for professional filming and editing services!",
+  name: 'Kylie Spalding',
+  source: 'Leading Teacher Operations and Student Voice (Studio)',
+};
+
 export const googleReviewsUrl = 'https://maps.google.com/?cid=14832241517889344634';
 export const googleRating = { score: '5.0', count: 8 };
 export const reviews = [

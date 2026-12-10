@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Ph from '../components/Ph.astro';
-import { site, services, reviews, googleReviewsUrl, googleRating } from '../site';
+import { site, services, reviews, featuredReview, googleReviewsUrl, googleRating } from '../site';
 ---
 <Base title="About us" description="Aidem Media is a Beaconsfield VIC video business with more than 20 years in video and media, filming school concerts, graduations, dance concerts, corporate events and funerals." current="about">
   <section class="hero">
@@ -43,9 +43,14 @@ import { site, services, reviews, googleReviewsUrl, googleRating } from '../site
 
   <section class="no-top">
     <div class="wrap stack" style="gap:32px">
-      <div class="section-head" style="margin-bottom:0">
+      <h2>What our clients say</h2>
+      <figure class="quote featured">
+        <blockquote>{featuredReview.quote}</blockquote>
+        <figcaption><strong>{featuredReview.name}</strong> · {featuredReview.source}</figcaption>
+      </figure>
+      <div class="section-head" style="margin:24px 0 0">
         <div class="stack" style="gap:8px">
-          <h2>What our clients say</h2>
+          <span class="label">Google reviews</span>
           <p class="rating">{googleRating.score} out of 5 from {googleRating.count} Google reviews</p>
         </div>
         <a class="btn ghost btn-sm" href={googleReviewsUrl}>Read all reviews on Google</a>
