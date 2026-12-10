@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Ph from '../components/Ph.astro';
-import { site, services, testimonial } from '../site';
+import { site, services, reviews, googleReviewsUrl, googleRating } from '../site';
 ---
 <Base title="About us" description="Aidem Media is a Beaconsfield VIC video business with more than 20 years in video and media, filming school concerts, graduations, dance concerts, corporate events and funerals." current="about">
   <section class="hero">
@@ -9,7 +9,7 @@ import { site, services, testimonial } from '../site';
       <p class="crumb"><a href="/">Home</a> / About us</p>
       <span class="label">About us</span>
       <h1>Local event filming,<br>with 20 years’ experience.</h1>
-      <p class="lead"><Ph>Aidem Media is a video business based in {site.location}, with more than 20 years in video and media. We film the events people want to remember, and make it simple to get the video home.</Ph></p>
+      <p class="lead"><Ph>Aidem Media is a family business based in {site.location}, with more than 20 years in video and media. We film the events people want to remember, and make it simple to get the video home.</Ph></p>
     </div>
   </section>
 
@@ -42,11 +42,22 @@ import { site, services, testimonial } from '../site';
   </section>
 
   <section class="no-top">
-    <div class="wrap">
-      <figure class="quote" style="max-width:760px">
-        <blockquote>{testimonial.quote}</blockquote>
-        <figcaption>{testimonial.name} · {testimonial.source}</figcaption>
-      </figure>
+    <div class="wrap stack" style="gap:32px">
+      <div class="section-head" style="margin-bottom:0">
+        <div class="stack" style="gap:8px">
+          <h2>What our clients say</h2>
+          <p class="rating">{googleRating.score} out of 5 from {googleRating.count} Google reviews</p>
+        </div>
+        <a class="btn ghost btn-sm" href={googleReviewsUrl}>Read all reviews on Google</a>
+      </div>
+      <div class="reviews">
+        {reviews.map((r) => (
+          <figure class="quote">
+            <blockquote>{r.quote}</blockquote>
+            <figcaption>{r.name} · {r.source}</figcaption>
+          </figure>
+        ))}
+      </div>
     </div>
   </section>
 

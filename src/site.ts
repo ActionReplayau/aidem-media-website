@@ -43,3 +43,15 @@ export const testimonial = {
   name: 'bozlotoz',
   source: 'Google review',
 };
+
+// More genuine Google reviews for the About us page, word for word.
+// Eldrige Joseph's review is trimmed to its second paragraph (marked with …); the wording is unchanged.
+export const googleReviewsUrl = 'https://maps.google.com/?cid=14832241517889344634';
+export const googleRating = { score: '5.0', count: 8 };
+export const reviews = [
+  testimonial,
+  { quote: "Absolute lifesavers! Aidem Media was everything from helpful to friendly and successfully recovered very important photos of my wedding that were stuck on a CD. The pricing was more than fair and for these reasons I highly recommend Aidem Media for any and all issues you have with data recovery.",
+    name: 'Justin Egginton', source: 'Google review' },
+  { quote: "… Matt, thanks so much for the amazing job you did converting my VHS. It was recorded about 25 years ago. The clarity and color of your video file far exceeded my expectations. Great Job. Friendly service. Amazing results.",
+    name: 'Eldrige Joseph', source: 'Google review' },
+];
