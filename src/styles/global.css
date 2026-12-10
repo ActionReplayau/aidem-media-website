@@ -42,7 +42,7 @@ nav.main a:hover, nav.main a[aria-current="page"] { color: var(--accent-dark) }
 .menu nav a { text-decoration: none; padding: 12px 0; border-top: 1px solid var(--band-line); font-weight: 500 }
 .menu nav a[aria-current="page"] { color: var(--accent-dark) }
 .menu nav .btn { margin-top: 12px; text-align: center; border-top: 0 }
-@media (max-width: 920px) {
+@media (max-width: 1079px) {
   header.site { position: relative }
   nav.main, header.site .wrap > .btn { display: none }
   .menu { display: block }
@@ -173,3 +173,13 @@ footer .small { grid-column: 1 / -1; font-size: 0.8rem; border-top: 1px solid va
 .form-error { background: #FBE6E6; color: #8A1F1F; border-radius: 4px; padding: 12px 16px }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden }
 @media (max-width: 760px) { .field-row { grid-template-columns: minmax(0, 1fr) } }
+
+/* About page reviews */
+.reviews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px }
+.reviews .quote { align-content: start }
+.reviews .quote blockquote { font-size: 1.25rem }
+.rating { color: var(--muted) }
+.quote.featured { max-width: 860px }
+.quote.featured blockquote { font-size: clamp(1.3rem, 2.2vw, 1.6rem) }
+.quote.featured strong { color: var(--fg); font-weight: 600 }
+@media (max-width: 860px) { .reviews { grid-template-columns: minmax(0, 1fr) } }

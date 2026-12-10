@@ -7,6 +7,7 @@ const { title, description, current = '' } = Astro.props;
 const fullTitle = current === 'home' ? `${site.name} · ${title}` : `${title} · ${site.name}`;
 const nav = [
   ...services.map((s) => ({ href: `/${s.slug}/`, label: s.slug === 'corporate' ? 'Corporate' : s.name, key: s.slug })),
+  { href: '/about/', label: 'About', key: 'about' },
   { href: '/contact/', label: 'Contact', key: 'contact' },
 ];
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -54,6 +55,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <div class="stack">
         <strong style="color:var(--band-fg)">{site.name}</strong>
         <span>{site.location}</span>
+        <a href="/about/">About us</a>
       </div>
       <div class="stack">
         <span class="label">Contact</span>
