@@ -521,15 +521,17 @@
       <div class="row noprint"><a class="back" href="#concerts/${id}">Back</a><button class="btn sm" id="print">Print</button>
         <label class="check small"><input type="checkbox" id="usb-only" ${r.rows.some((o) => o.format === 'usb') ? 'checked' : ''}> USB orders only (for sending USBs home)</label></div>
       <div class="stack"><span class="label">${esc(r.concert.school)}</span><h1>${esc(r.concert.title)}${r.night ? ' · ' + esc(r.night) : ''}</h1><p class="muted">Class list · ${r.rows.length} paid orders</p></div>
-      <div id="groups"></div>`;
+      <div id="groups" class="cutlist"></div>`;
+    // Nights column only when the concert has more than one night and the list isn't for a single night.
+    const showNights = (r.nightCount || 0) > 1 && !r.night;
     const render = () => {
       const usbOnly = $('#usb-only').checked;
-      $('#groups').innerHTML = names.map((k, i) => {
+      $('#groups').innerHTML = names.map((k) => {
         const rows = groups[k].filter((o) => !usbOnly || o.format === 'usb');
         if (!rows.length) return '';
-        return `<section class="${i ? 'pagebreak' : ''}" style="padding-block:20px 8px"><h2 style="margin-bottom:10px">Class ${esc(k)} <span class="small muted">(${rows.length})</span></h2>
-          <div class="tablewrap"><table class="data"><thead><tr><th>Student</th><th>Format</th><th>Nights</th><th>Order</th><th>Done</th></tr></thead>
-          <tbody>${rows.map((o) => `<tr><td>${esc(o.student || '')}</td><td>${o.format === 'usb' ? 'USB' : 'Download'}${o.qty > 1 ? ' × ' + o.qty : ''}</td><td>${esc(o.nights_text)}</td><td>${esc(o.orderNo)}</td><td>☐</td></tr>`).join('')}</tbody></table></div></section>`;
+        return `<section class="cutblock"><h2>Class ${esc(k)} <span class="small muted">(${rows.length})</span></h2>
+          <div class="tablewrap"><table class="data"><thead><tr><th>Student</th><th>Format</th>${showNights ? '<th>Nights</th>' : ''}</tr></thead>
+          <tbody>${rows.map((o) => `<tr><td>${esc(o.student || '')}</td><td>${o.format === 'usb' ? 'USB' : 'Download'}${o.qty > 1 ? ' × ' + o.qty : ''}</td>${showNights ? `<td>${esc(o.nights_text)}</td>` : ''}</tr>`).join('')}</tbody></table></div></section>`;
       }).join('') || '<p class="empty">No orders to list.</p>';
     };
     $('#usb-only').addEventListener('change', render);
