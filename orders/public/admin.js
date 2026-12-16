@@ -521,7 +521,7 @@
       <div class="row noprint"><a class="back" href="#concerts/${id}">Back</a><button class="btn sm" id="print">Print</button>
         <label class="check small"><input type="checkbox" id="usb-only" ${r.rows.some((o) => o.format === 'usb') ? 'checked' : ''}> USB orders only (for sending USBs home)</label></div>
       <div class="stack"><span class="label">${esc(r.concert.school)}</span><h1>${esc(r.concert.title)}${r.night ? ' · ' + esc(r.night) : ''}</h1><p class="muted">Class list · ${r.rows.length} paid orders</p></div>
-      <div id="groups" class="cutlist"></div>`;
+      <div id="groups"></div>`;
     // Nights column only when the concert has more than one night and the list isn't for a single night.
     const showNights = (r.nightCount || 0) > 1 && !r.night;
     const render = () => {
