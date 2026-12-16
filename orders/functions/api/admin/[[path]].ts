@@ -355,12 +355,13 @@ const routes: Record<string, Handler> = {
   },
 
   'GET classlist': async ({ env, url }) => {
-    const { where, binds, concert, night } = await exportFilter(env, url);
+    const { where, binds, concert, night, nights } = await exportFilter(env, url);
     const r = await env.DB.prepare(`SELECT o.order_no, o.provider, o.provider_ref, o.class, o.student, o.format, o.nights_text, o.qty FROM orders o ${where}
         ORDER BY o.class COLLATE NOCASE, o.student COLLATE NOCASE`).bind(...binds).all<Order>();
     return json({
       concert: { school: concert.school, title: concert.title, performed: concert.performed },
       night: night?.label || null,
+      nightCount: nights.length,
       rows: r.results.map((o) => ({ ...o, orderNo: orderLabel(o) })),
     });
   },
@@ -512,6 +513,6 @@ async function exportFilter(env: Env, url: URL) {
   if (night) { conds.push('o.id IN (SELECT order_id FROM order_nights WHERE night_id = ?)'); binds.push(night.id); }
   const format = url.searchParams.get('format');
   if (format === 'usb' || format === 'download') { conds.push('o.format = ?'); binds.push(format); }
-  return { where: 'WHERE ' + conds.join(' AND '), binds, concert, night };
+  return { where: 'WHERE ' + conds.join(' AND '), binds, concert, night, nights };
 }
 
