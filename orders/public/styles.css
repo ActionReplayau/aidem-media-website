@@ -167,6 +167,9 @@ dialog .card { border: 0 }
 .cutblock { padding: 14px 0 18px; border-top: 1px dashed #9A958B; margin-top: 14px; break-inside: avoid; page-break-inside: avoid }
 .cutblock:first-child { border-top: 0; margin-top: 0 }
 .cutblock h2 { margin: 0 0 8px; font-size: 18px }
+/* Same fixed column widths in every class, so columns line up straight down the page. */
+.cutblock table.data { table-layout: fixed; width: 100% }
+.cutblock .tablewrap { overflow: visible }
 @media print {
   .cutblock { padding: 12px 0 16px; margin-top: 12px }
   .cutblock h2 { font-size: 17px }

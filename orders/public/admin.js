@@ -530,7 +530,7 @@
         const rows = groups[k].filter((o) => !usbOnly || o.format === 'usb');
         if (!rows.length) return '';
         return `<section class="cutblock"><h2>Class ${esc(k)} <span class="small muted">(${rows.length})</span></h2>
-          <div class="tablewrap"><table class="data"><thead><tr><th>Student</th><th>Format</th>${showNights ? '<th>Nights</th>' : ''}</tr></thead>
+          <div class="tablewrap"><table class="data"><colgroup><col style="width:${showNights ? 55 : 65}%"><col style="width:${showNights ? 20 : 35}%">${showNights ? '<col style="width:25%">' : ''}</colgroup><thead><tr><th>Student</th><th>Format</th>${showNights ? '<th>Nights</th>' : ''}</tr></thead>
           <tbody>${rows.map((o) => `<tr><td>${esc(o.student || '')}</td><td>${o.format === 'usb' ? 'USB' : 'Download'}${o.qty > 1 ? ' × ' + o.qty : ''}</td>${showNights ? `<td>${esc(o.nights_text)}</td>` : ''}</tr>`).join('')}</tbody></table></div></section>`;
       }).join('') || '<p class="empty">No orders to list.</p>';
     };
