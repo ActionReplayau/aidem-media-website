@@ -12,7 +12,7 @@ interface Props {
 const { slug, heading, description, showOrder = false, bookLabel = 'Book filming' } = Astro.props;
 const svc = services.find((s) => s.slug === slug)!;
 ---
-<Base title={svc.name} description={description} current={slug}>
+<Base title={slug === 'school-concerts' ? 'School Concert Filming Melbourne' : svc.name} description={description} current={slug}>
   <section class="hero">
     <div class="wrap">
       <p class="crumb"><a href="/">Home</a> / {svc.name}</p>
