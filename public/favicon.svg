@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="9" fill="#FFFFFF"/>
-  <g fill="#792478">
-    <path fill-rule="evenodd" d="M8 50 23 14h6l15 36h-7l-4-11H19l-4 11H8Zm13-17h10l-5-13-5 13Z"/>
-    <path d="M49 14h6v6h-6zM49 25h6v25h-6z"/>
-  </g>
+  <path fill="#792478" fill-rule="evenodd" d="M6 46 16 18h5l10 28h-5l-2.5-7H13.5L11 46H6Zm9-11.5h7L18.5 24 15 34.5Z"/>
+  <path fill="#151515" d="M34 18h5l7 17 7-17h5v28h-4.5V27L48 40h-4l-5.5-13v19H34Z"/>
 </svg>
-
