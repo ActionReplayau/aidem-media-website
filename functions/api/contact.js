@@ -69,11 +69,13 @@ export async function onRequestPost({ request, env }) {
   const message = clean(form.get('message'), 5000);
 
   const reason = spamReason({ name, phone, message, elapsed: form.get('ts') });
-  if (reason) {
-    // Pretend it worked so spammers don't retry with tweaks.
-    console.log('Contact form blocked as spam:', reason, email);
+  if (reason === 'timing') {
+    // Bots: drop, but pretend it worked so they don't retry with tweaks.
+    console.log('Contact form blocked as bot:', email);
     return back(request, '/contact/sent/');
   }
+  // Suspected sales pitches are still delivered, just labelled, so a real enquiry is never lost.
+  const flag = reason ? 'Possible spam: ' : '';
 
   if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return back(request, '/contact/?error=1#form');
@@ -97,7 +99,7 @@ export async function onRequestPost({ request, env }) {
       from: `Aidem Media website <${env.FROM_EMAIL || 'website@aidemmedia.com.au'}>`,
       to: [env.TO_EMAIL || 'info@aidemmedia.com.au'],
       reply_to: email,
-      subject: `Website enquiry: ${eventType} (${name})`,
+      subject: `${flag}Website enquiry: ${eventType} (${name})`,
       text,
       html,
     }),
