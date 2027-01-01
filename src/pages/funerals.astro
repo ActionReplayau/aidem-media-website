@@ -1,9 +1,8 @@
 ---
 import ServicePage from '../components/ServicePage.astro';
 import Ph from '../components/Ph.astro';
-// DRAFT: anything in <mark class="todo"> is waiting on Matt's real details. Do not merge while any remain.
 ---
-<ServicePage slug="funerals" heading="Quiet, respectful<br>filming of a service." description="Funeral filming in Melbourne's south-east, so family and friends who can't attend can watch the service." bookLabel="Talk to us">
+<ServicePage slug="funerals" heading="Quiet, respectful<br>filming of a service." description="Funeral filming and live streaming across Melbourne, so family and friends who can't attend can watch the service. Prices from $450." bookLabel="Talk to us">
   <Ph slot="lead">For family and friends who can't be there, we film the service discreetly and deliver it privately afterwards.</Ph>
 
   <section class="no-top">
@@ -12,7 +11,7 @@ import Ph from '../components/Ph.astro';
       <div class="facts">
         <div><span class="label">On the day</span><p>We arrive early, set up quietly and stay out of the way of the service.</p></div>
         <div><span class="label">Working with your funeral director</span><p>We can liaise with the funeral director and venue on your behalf, so there's one less thing for you to organise.</p></div>
-        <div><span class="label">Delivery</span><p>A private link to watch online or download to keep, on a phone or computer.</p></div>
+        <div><span class="label">Delivery</span><p>A private link to watch online or download to keep, on a phone or computer. Live streams can be watched as they happen.</p></div>
         <div><span class="label">Privacy</span><p>The video is shared only with the people you choose.</p></div>
       </div>
     </div>
@@ -29,21 +28,43 @@ import Ph from '../components/Ph.astro';
         <li><div><strong>Get in touch</strong><p>Call or email with the date, time and venue of the service.</p></div></li>
         <li><div><strong>We speak with the funeral director</strong><p>We arrange access and timing with them and the venue, so you don't have to.</p></div></li>
         <li><div><strong>We film the service</strong><p>Quietly, from start to finish, without getting in anyone's way.</p></div></li>
-        <li><div><strong>You receive a private link</strong><p>Watch online or download to keep, and pass the link to family and friends near and far. <mark class="todo">Ready within [how many days?]</mark></p></div></li>
+        <li><div><strong>You receive a private link</strong><p>Watch online or download to keep, and pass the link to family and friends near and far. Live streams are watched as they happen. Recorded services are ready within 24 hours.</p></div></li>
       </ol>
     </div>
   </section>
 
   <section>
     <div class="wrap stack" style="gap:32px">
-      <h2>What's included</h2>
+      <div class="stack" style="gap:8px">
+        <h2>Pricing</h2>
+        <p class="muted">Prices include GST and cover one location within Melbourne metro.</p>
+      </div>
+      <div class="periods">
+        <div class="period">
+          <span class="when">Filming</span>
+          <h3>Recorded service</h3>
+          <ul class="prices">
+            <li><span>One camera</span><strong>$450</strong></li>
+            <li><span>Each extra camera</span><strong>$200</strong></li>
+          </ul>
+          <p>The full service, filmed and ready to watch or download within 24 hours.</p>
+        </div>
+        <div class="period">
+          <span class="when">Live streaming</span>
+          <h3>Watch as it happens</h3>
+          <ul class="prices">
+            <li><span>One camera</span><strong>$500</strong></li>
+            <li><span>Two cameras</span><strong>$700</strong></li>
+            <li><span>Three cameras</span><strong>$900</strong></li>
+          </ul>
+          <p>A private link to watch live, with a backup recording and replay access afterwards.</p>
+        </div>
+      </div>
       <div class="facts">
-        <div><span class="label">Price</span><p><mark class="todo">[Price for a standard service, GST inclusive]</mark></p></div>
-        <div><span class="label">Filming</span><p><mark class="todo">[Number of cameras, and whether the eulogies and music are recorded clearly]</mark></p></div>
-        <div><span class="label">Live streaming</span><p><mark class="todo">[Do you offer it? If so, how it works and the price]</mark></p></div>
-        <div><span class="label">Keepsake copies</span><p><mark class="todo">[USB copies available? Price each]</mark></p></div>
-        <div><span class="label">Photo tribute</span><p><mark class="todo">[Do you make slideshows from family photos? Price]</mark></p></div>
-        <div><span class="label">Areas</span><p><mark class="todo">[Suburbs or distance you cover from Beaconsfield, and any travel fee]</mark></p></div>
+        <div><span class="label">Second location</span><p>$200, for example a service and then a graveside.</p></div>
+        <div><span class="label">USB keepsake copies</span><p>$20 each.</p></div>
+        <div><span class="label">Outside Melbourne metro</span><p>Depends on the location. Ask us for a price.</p></div>
+        <div><span class="label">Notice</span><p>At least 24 hours where possible. If it's sooner, call us.</p></div>
       </div>
     </div>
   </section>
@@ -66,11 +87,11 @@ import Ph from '../components/Ph.astro';
         </details>
         <details>
           <summary>How soon will we get the video?</summary>
-          <p><mark class="todo">[Turnaround time]</mark></p>
+          <p>A live stream can be watched as it happens. A recorded service is ready within 24 hours.</p>
         </details>
         <details>
           <summary>How much notice do you need?</summary>
-          <p><mark class="todo">[Shortest notice you can usually take]</mark></p>
+          <p>At least 24 hours where possible. If the service is sooner, call us and we'll do our best.</p>
         </details>
       </div>
     </div>
@@ -81,7 +102,10 @@ import Ph from '../components/Ph.astro';
 </ServicePage>
 
 <style>
-  .todo { background: #FFF1A8; color: #15191F; padding: 0 2px }
+  .muted { color: var(--muted) }
+  .prices { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line) }
+  .prices li { display: flex; justify-content: space-between; gap: 16px; padding-block: 10px; border-bottom: 1px solid var(--line) }
+  .prices strong { font-family: var(--display); font-size: 1.3rem; font-weight: 500 }
   .faq { border-top: 1px solid var(--line); max-width: 760px }
   .faq details { border-bottom: 1px solid var(--line); padding-block: 18px }
   .faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px }
