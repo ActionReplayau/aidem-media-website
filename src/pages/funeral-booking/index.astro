@@ -1,0 +1,325 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site';
+import { SERVICES, DURATIONS, SECOND_LOCATION_PRICE, USB_PRICE, USB_MAX, money } from '../../lib/funeral-pricing.js';
+
+const groups = [
+  { name: 'Recorded service', note: 'Filmed and ready to watch or download within 24 hours.', items: SERVICES.filter((s) => s.group === 'Recorded service') },
+  { name: 'Live streaming', note: 'A private link to watch live, with a backup recording and replay access.', items: SERVICES.filter((s) => s.group === 'Live streaming') },
+];
+---
+<Base title="Funeral director booking" description="Booking requests for funeral directors: funeral filming and live streaming across Melbourne, with a live itemised estimate." current="funerals">
+  <section class="hero">
+    <div class="wrap">
+      <p class="crumb"><a href="/">Home</a> / <a href="/funerals/">Funerals</a> / Booking</p>
+      <span class="label">For funeral directors</span>
+      <h1>Request a booking.</h1>
+      <p class="lead">Send us the service details and we'll confirm availability and arrangements with you directly. Your estimate updates as you choose.</p>
+    </div>
+  </section>
+
+  <section class="no-top">
+    <div class="wrap">
+      <div id="done" class="booking-done" hidden tabindex="-1">
+        <span class="label">Request sent</span>
+        <h2>Thank you for your booking request.</h2>
+        <p>Aidem Media will contact you shortly to confirm availability and final arrangements.</p>
+        <p class="muted">We've emailed you a copy of your request and estimate. This is not yet a confirmed booking.</p>
+        <p id="done-urgent" class="urgent" hidden>This service is within 24 hours. Please call <a href={site.phoneHref}>{site.phone}</a> now to confirm availability.</p>
+      </div>
+
+      <form class="booking" id="booking" method="post" action="/api/funeral-booking">
+        <div class="form-error" id="form-error" role="alert" hidden tabindex="-1"></div>
+
+        <fieldset class="panel">
+          <legend><span class="num">1</span>Funeral director details</legend>
+          <div class="field-row">
+            <div class="field"><label for="b-home">Funeral home name</label><input id="b-home" name="funeralHome" autocomplete="organization" required maxlength="150" /></div>
+            <div class="field"><label for="b-contact">Contact person</label><input id="b-contact" name="contactName" autocomplete="name" required maxlength="120" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="b-email">Email address</label><input id="b-email" name="email" type="email" autocomplete="email" required maxlength="200" /></div>
+            <div class="field"><label for="b-phone">Phone number</label><input id="b-phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" /></div>
+          </div>
+          <div class="field half"><label for="b-ref">Internal reference number <span>(optional)</span></label><input id="b-ref" name="reference" maxlength="60" autocomplete="off" /></div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend><span class="num">2</span>Funeral service details</legend>
+          <div class="field"><label for="b-deceased">Name of deceased</label><input id="b-deceased" name="deceased" required maxlength="150" autocomplete="off" /></div>
+          <div class="field-row three">
+            <div class="field"><label for="b-date">Service date</label><input id="b-date" name="serviceDate" type="date" required /></div>
+            <div class="field"><label for="b-time">Service start time</label><input id="b-time" name="startTime" type="time" required /></div>
+            <div class="field"><label for="b-duration">Estimated duration</label>
+              <select id="b-duration" name="duration" required>
+                <option value="">Choose</option>
+                {DURATIONS.map((d) => <option>{d}</option>)}
+              </select>
+            </div>
+          </div>
+          <p class="urgent" id="urgent" hidden>This service is within 24 hours. Please call <a href={site.phoneHref}>{site.phone}</a> to confirm availability. You can still send this request.</p>
+          <div class="field-row">
+            <div class="field"><label for="b-venue">Venue name</label><input id="b-venue" name="venueName" required maxlength="150" autocomplete="off" /></div>
+            <div class="field"><label for="b-address">Venue address</label><input id="b-address" name="venueAddress" required maxlength="250" autocomplete="off" /></div>
+          </div>
+          <div class="field"><label for="b-notes">Additional instructions <span>(optional)</span></label><textarea id="b-notes" name="instructions" rows="4" maxlength="3000" placeholder="For example, parking, room access, or who to ask for on the day."></textarea></div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend><span class="num">3</span>Service selection</legend>
+          {groups.map((g) => (
+            <div class="svc-group" role="group" aria-labelledby={`g-${g.name.replace(/\s/g, '')}`}>
+              <div class="svc-head"><h3 id={`g-${g.name.replace(/\s/g, '')}`}>{g.name}</h3><p class="muted">{g.note}</p></div>
+              <div class="options">
+                {g.items.map((s) => (
+                  <label class="option">
+                    <input type="radio" name="service" value={s.id} required />
+                    <span class="opt-label">{s.label}</span>
+                    <span class="opt-price">{money(s.price)}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend><span class="num">4</span>Optional extras</legend>
+          <div class="extra">
+            <label class="check"><input type="checkbox" id="b-second" name="secondLocation" value="yes" /><span>Second location <span class="muted">for example, a graveside after the service</span></span><strong>{money(SECOND_LOCATION_PRICE)}</strong></label>
+            <div id="second-fields" class="sub-fields" hidden>
+              <div class="field-row">
+                <div class="field"><label for="b-venue2">Second venue address</label><input id="b-venue2" name="secondAddress" maxlength="250" autocomplete="off" disabled /></div>
+                <div class="field"><label for="b-arrive2">Estimated arrival time</label><input id="b-arrive2" name="secondArrival" type="time" disabled /></div>
+              </div>
+            </div>
+          </div>
+          <div class="extra">
+            <div class="check usb">
+              <label for="b-usb"><span>USB keepsake copies <span class="muted">{money(USB_PRICE)} each</span></span></label>
+              <div class="qty">
+                <button type="button" class="qty-btn" data-step="-1" aria-label="One fewer USB" aria-controls="b-usb">−</button>
+                <input id="b-usb" name="usbs" type="number" inputmode="numeric" min="0" max={USB_MAX} step="1" value="0" />
+                <button type="button" class="qty-btn" data-step="1" aria-label="One more USB" aria-controls="b-usb">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="extra">
+            <label class="check"><input type="checkbox" id="b-travel" name="travel" value="yes" /><span>Travel outside metropolitan Melbourne</span><strong class="muted-strong">Quote</strong></label>
+          </div>
+        </fieldset>
+
+        <aside class="summary" aria-labelledby="est-h">
+          <div class="estimate">
+            <h2 id="est-h">Booking estimate</h2>
+            <div id="estimate" aria-live="polite">
+              <p class="muted" id="est-empty">Choose a service to see your estimate.</p>
+              <ul class="lines" id="est-lines" hidden></ul>
+              <div class="total" id="est-total-row" hidden><span id="est-total-label">Total</span><strong id="est-total"></strong></div>
+              <p class="muted small" id="est-gst" hidden></p>
+              <p class="pending" id="est-travel" hidden>Travel outside metropolitan Melbourne: price to follow. We'll quote this when we confirm.</p>
+            </div>
+            <p class="small fine">All prices are in Australian dollars and include GST. This is the amount payable to Aidem Media. Funeral directors are free to set their own retail prices.</p>
+          </div>
+          <p class="small fine">Sending this form is a booking request, not a confirmed booking. We'll contact you to confirm. We use these details only to arrange filming. See our <a href="/privacy/">privacy policy</a>.</p>
+          <div class="trap" aria-hidden="true"><label for="b-company">Leave this empty</label><input id="b-company" name="website" tabindex="-1" autocomplete="off" /></div>
+          <input type="hidden" name="ts" id="b-ts" value="" />
+          <button class="btn submit" type="submit" id="b-submit">Request Booking</button>
+          <p class="small fine">Need it sooner or have a question? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
+        </aside>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { quote, money, moneyCents, hoursUntil, melbourneNow } from '../../lib/funeral-pricing.js';
+
+  const form = document.getElementById('booking') as HTMLFormElement;
+  const shown = Date.now();
+  const $ = (id: string) => document.getElementById(id)!;
+  const date = $('b-date') as HTMLInputElement;
+  const time = $('b-time') as HTMLInputElement;
+  const second = $('b-second') as HTMLInputElement;
+  const travel = $('b-travel') as HTMLInputElement;
+  const usb = $('b-usb') as HTMLInputElement;
+
+  date.min = melbourneNow().slice(0, 10);
+
+  function selection() {
+    const svc = form.querySelector<HTMLInputElement>('input[name="service"]:checked');
+    return { service: svc ? svc.value : '', secondLocation: second.checked, usbs: Number(usb.value), travel: travel.checked };
+  }
+
+  function render() {
+    const q = quote(selection());
+    $('est-empty').hidden = !!q;
+    $('est-lines').hidden = $('est-total-row').hidden = $('est-gst').hidden = !q;
+    $('est-travel').hidden = !(q && q.travelPending);
+    if (!q) return;
+    const ul = $('est-lines');
+    ul.replaceChildren(...q.lines.map((l) => {
+      const li = document.createElement('li');
+      const a = document.createElement('span'); a.textContent = l.label;
+      const b = document.createElement('span'); b.textContent = money(l.amount);
+      li.append(a, b);
+      return li;
+    }));
+    $('est-total-label').textContent = q.travelPending ? 'Subtotal (travel to follow)' : 'Total';
+    $('est-total').textContent = money(q.total);
+    $('est-gst').textContent = `Includes GST of ${moneyCents(q.gst)}.`;
+  }
+
+  function checkUrgent() {
+    const h = hoursUntil(date.value, time.value);
+    $('urgent').hidden = !(h >= 0 && h < 24);
+  }
+
+  function toggleSecond() {
+    const box = $('second-fields');
+    box.hidden = !second.checked;
+    box.querySelectorAll('input').forEach((i) => { i.disabled = !second.checked; i.required = second.checked; });
+  }
+
+  form.addEventListener('change', () => { render(); checkUrgent(); });
+  form.addEventListener('input', (e) => { if (e.target === usb) render(); });
+  second.addEventListener('change', toggleSecond);
+  [date, time].forEach((el) => el.addEventListener('input', checkUrgent));
+  document.querySelectorAll<HTMLButtonElement>('.qty-btn').forEach((b) => b.addEventListener('click', () => {
+    const n = Math.max(0, Math.min(Number(usb.max), (Number(usb.value) || 0) + Number(b.dataset.step)));
+    usb.value = String(n);
+    render();
+  }));
+
+  function showError(messages: string[]) {
+    const box = $('form-error');
+    box.replaceChildren();
+    const p = document.createElement('p');
+    p.textContent = messages.length > 1 ? 'Please check the following, then try again:' : messages[0] || 'Something went wrong.';
+    box.append(p);
+    if (messages.length > 1) {
+      const ul = document.createElement('ul');
+      messages.forEach((m) => { const li = document.createElement('li'); li.textContent = m; ul.append(li); });
+      box.append(ul);
+    }
+    box.hidden = false;
+    box.focus();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    ($('b-ts') as HTMLInputElement).value = String(Date.now() - shown);
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    const btn = $('b-submit') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        form.hidden = true;
+        $('done-urgent').hidden = !data.within24h;
+        const done = $('done');
+        done.hidden = false;
+        done.focus();
+        window.scrollTo({ top: done.getBoundingClientRect().top + window.scrollY - 24 });
+        return;
+      }
+      (data.fields || []).forEach((name: string) => form.querySelector(`[name="${name}"]`)?.setAttribute('aria-invalid', 'true'));
+      showError(data.errors || ["Sorry, your request couldn't be sent just now. Please call us on 0433 416 369 or email info@aidemmedia.com.au."]);
+    } catch {
+      showError(["Sorry, your request couldn't be sent just now. Please check your connection, or call us on 0433 416 369."]);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Request Booking';
+    }
+  });
+
+  // Shown only if the page was reloaded after a no-JavaScript submission failed.
+  if (new URLSearchParams(location.search).get('error')) {
+    showError(['Some details were missing or not valid. Please check the form and try again.']);
+  }
+
+  toggleSecond();
+  render();
+  checkUrgent();
+</script>
+
+<style>
+  [hidden] { display: none !important }
+  .muted { color: var(--muted) }
+  .small { font-size: 0.88rem }
+  .booking { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px 40px; align-items: start }
+  .booking > .panel, .booking > .form-error { grid-column: 1 }
+  .summary { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 24px; display: grid; gap: 16px }
+  .panel { margin: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--card); padding: clamp(20px, 4vw, 32px); display: grid; gap: 18px; min-width: 0 }
+  .panel legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-family: var(--display); font-size: 1.6rem; line-height: 1.2; display: flex; align-items: baseline; gap: 12px }
+  .panel legend + * { clear: both }
+  .num { font-family: var(--body); font-size: 0.8rem; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 50%; width: 26px; height: 26px; display: inline-grid; place-items: center; flex: none; transform: translateY(-3px) }
+  .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .field.half { max-width: calc(50% - 9px) }
+  .field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: #8A1F1F; box-shadow: 0 0 0 1px #8A1F1F }
+
+  .svc-group { display: grid; gap: 10px }
+  .svc-group + .svc-group { margin-top: 8px }
+  .svc-head { display: grid; gap: 2px }
+  .svc-head h3 { font-size: 1.2rem }
+  .svc-head p { font-size: 0.92rem }
+  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #B9B2A4; border-radius: 4px; background: var(--bg); cursor: pointer }
+  .option:hover { border-color: var(--fg) }
+  .option:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: #fff }
+  .option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+  .opt-label { font-weight: 500 }
+  .opt-price { font-family: var(--display); font-size: 1.2rem }
+  input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0 }
+
+  .extra { border-top: 1px solid var(--line); padding-top: 16px }
+  .extra:first-of-type { border-top: 0; padding-top: 0 }
+  .check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; cursor: pointer }
+  .check .muted { display: block; font-size: 0.9rem }
+  .check strong { font-family: var(--display); font-weight: 500; font-size: 1.2rem }
+  .check .muted-strong { color: var(--muted); font-size: 1rem }
+  .check.usb { grid-template-columns: minmax(0, 1fr) auto; cursor: default }
+  .check.usb label { font-weight: 400 }
+  .sub-fields { margin-top: 14px; padding-left: 30px }
+  .qty { display: flex; align-items: center; border: 1px solid #B9B2A4; border-radius: 4px; background: var(--bg) }
+  .qty input { width: 3.2em; text-align: center; font: inherit; border: 0; background: transparent; padding: 10px 0; -moz-appearance: textfield; appearance: textfield }
+  .qty input::-webkit-inner-spin-button, .qty input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+  .qty input:focus { outline: 2px solid var(--accent) }
+  .qty-btn { font: inherit; font-size: 1.2rem; width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; color: var(--accent) }
+  .qty-btn:hover { background: var(--surface) }
+
+  .estimate { background: var(--band-bg); color: var(--band-fg); border-radius: 4px; padding: 24px; display: grid; gap: 14px }
+  .estimate h2 { font-size: 1.5rem }
+  .estimate .muted, .estimate .fine { color: var(--band-muted) }
+  #estimate { display: grid; gap: 10px }
+  .lines { list-style: none; margin: 0; padding: 0; display: grid }
+  .lines :global(li) { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--band-line); font-size: 0.95rem }
+  .lines :global(li span:last-child) { white-space: nowrap }
+  .total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 4px }
+  .total strong { font-family: var(--display); font-weight: 500; font-size: 2rem }
+  .pending { background: rgba(226,177,220,.14); border-left: 2px solid var(--accent-dark); padding: 10px 12px; font-size: 0.92rem; color: var(--band-fg) !important }
+  .fine { font-size: 0.85rem; color: var(--muted) }
+  .summary .fine a { color: var(--accent) }
+  .submit { width: 100%; font-size: 1.05rem; padding: 15px 22px; cursor: pointer; font-family: inherit }
+  .submit:disabled { opacity: .7; cursor: progress }
+  .urgent { background: #FBF0D9; border-left: 3px solid #B07A10; padding: 12px 16px; border-radius: 0 4px 4px 0; max-width: none }
+  .urgent a { font-weight: 600 }
+  .form-error :global(ul) { margin: 6px 0 0; padding-left: 1.2em }
+  .form-error:focus { outline: 2px solid #8A1F1F; outline-offset: 2px }
+
+  .booking-done { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: clamp(24px, 5vw, 48px); display: grid; gap: 14px; max-width: 760px }
+  .booking-done:focus { outline: none }
+
+  @media (max-width: 900px) {
+    .booking { grid-template-columns: minmax(0, 1fr) }
+    .summary { grid-column: 1; grid-row: auto; position: static }
+  }
+  @media (max-width: 760px) {
+    .field-row.three { grid-template-columns: minmax(0, 1fr) }
+    .field.half { max-width: none }
+    .options { grid-template-columns: minmax(0, 1fr) }
+    .sub-fields { padding-left: 0 }
+  }
+</style>
