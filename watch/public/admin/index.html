@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Viewing pages admin · Aidem Media</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&amp;family=Inter:wght@300;400;500;600&amp;display=swap">
+<link rel="stylesheet" href="/watch.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin">
+<header class="brand"><div class="wrap admin-head"><span class="wordmark" role="img" aria-label="Aidem Media"><span class="wm" aria-hidden="true"><span class="wm-a">AiDEM</span><span class="wm-b"><span class="wm-flip">E</span>DiA</span></span><span class="wm-tag" aria-hidden="true">Viewing pages admin</span></span><nav class="admin-nav" id="nav" hidden><button type="button" class="link-btn" data-go="list">Viewing pages</button><button type="button" class="link-btn" data-go="homes">Funeral homes</button><button type="button" class="link-btn" id="signout">Sign out</button></nav></div></header>
+<main id="main" class="wrap">
+
+  <section id="login" class="card narrow-card" hidden>
+    <h1 class="h">Sign in</h1>
+    <form id="login-form" class="form">
+      <label for="login-pw">Admin password</label>
+      <input id="login-pw" type="password" autocomplete="current-password" required>
+      <p class="error" id="login-err" role="alert" hidden></p>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="list" hidden>
+    <div class="bar">
+      <h1 class="h">Viewing pages</h1>
+      <button type="button" class="btn" id="new">New viewing page</button>
+    </div>
+    <p class="muted intro">Each service gets its own private link. On the day, press <strong>Live</strong> when you start streaming (or tick "Go live automatically"), <strong>Processing</strong> when the service ends, and <strong>Replay</strong> once the recording link is added. Open pages update by themselves within 30 seconds.</p>
+    <p class="muted intro">Demonstration page for funeral directors: <a href="/demo" target="_blank" rel="noopener">/demo</a>. If the live stream drops, press <strong>Connection issue</strong> so viewers see a message while you reconnect.</p>
+    <div id="services" class="services"></div>
+  </section>
+
+  <section id="editor" hidden>
+    <div class="bar">
+      <h1 class="h" id="ed-title">New viewing page</h1>
+      <button type="button" class="btn btn-quiet" id="back">Back to the list</button>
+    </div>
+    <form id="form" class="form card" novalidate>
+      <fieldset>
+        <legend>The person</legend>
+        <label for="f-name">Full name <span class="req">required</span></label>
+        <input id="f-name" name="name" required maxlength="120" autocomplete="off">
+        <div class="two">
+          <div><label for="f-born">Date of birth <span class="opt">optional</span></label><input id="f-born" name="born" type="date"></div>
+          <div><label for="f-passed">Date of passing <span class="opt">optional</span></label><input id="f-passed" name="passed" type="date"></div>
+        </div>
+        <label for="f-photo">Memorial photograph <span class="opt">optional</span></label>
+        <div class="photo-row">
+          <img id="photo-preview" alt="" hidden>
+          <div>
+            <input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic">
+            <button type="button" class="link-btn" id="photo-remove" hidden>Remove photo</button>
+            <p class="help-text">A portrait photo works best. It's resized automatically.</p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>The service</legend>
+        <div class="two">
+          <div><label for="f-date">Date <span class="req">required</span></label><input id="f-date" name="serviceDate" type="date" required></div>
+          <div><label for="f-time">Start time (Melbourne)</label><input id="f-time" name="serviceTime" type="time"></div>
+        </div>
+        <label for="f-venue">Location <span class="opt">optional</span></label>
+        <input id="f-venue" name="venue" maxlength="160" placeholder="For example: Chapel name, suburb">
+        <label for="f-home">Funeral home</label>
+        <select id="f-home"><option value="">None (family booking)</option></select>
+        <p class="help-text">Add funeral homes under <button type="button" class="link-btn inline" data-go="homes">Funeral homes</button>.</p>
+        <label for="f-branding">Branding</label>
+        <select id="f-branding">
+          <option value="">Funeral home's preferred option</option>
+          <option value="cobrand">Co-branded: funeral home, with "Streaming by Aidem Media"</option>
+          <option value="whitelabel">White-label: funeral home only</option>
+          <option value="aidem">Aidem Media only (family bookings)</option>
+        </select>
+        <label for="f-message">Message from the family <span class="opt">optional</span></label>
+        <textarea id="f-message" name="message" rows="5" maxlength="2000"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Video</legend>
+        <p class="help-text" id="supported"></p>
+        <label for="f-live">Live stream link or embed code</label>
+        <textarea id="f-live" name="liveVideo" rows="2" spellcheck="false"></textarea>
+        <p class="detect" id="live-detect" aria-live="polite"></p>
+        <label class="check"><input type="checkbox" id="f-autolive" checked> Go live automatically 15 minutes before the start time</label>
+        <label for="f-replay">Recording link or embed code</label>
+        <textarea id="f-replay" name="replayVideo" rows="2" spellcheck="false"></textarea>
+        <p class="detect" id="replay-detect" aria-live="polite"></p>
+        <label class="check"><input type="checkbox" id="f-allowdl"> Show a Download button with the recording</label>
+        <div id="dl-wrap" hidden>
+          <label for="f-dl">Download link <span class="opt">optional if the recording is an MP4 link</span></label>
+          <input id="f-dl" name="downloadUrl" type="url" spellcheck="false" placeholder="https://downloads.aidemmedia.com.au/d/...">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Privacy</legend>
+        <label for="f-pw">Password <span class="opt">optional</span></label>
+        <input id="f-pw" name="password" autocomplete="off" spellcheck="false" maxlength="100">
+        <p class="help-text" id="pw-help">Leave empty for no password. Viewers type it once on each device.</p>
+        <label class="check" id="pw-remove-wrap" hidden><input type="checkbox" id="f-pw-remove"> Remove the password</label>
+        <label for="f-expires">Page closes after</label>
+        <input id="f-expires" name="expires" type="date">
+        <p class="help-text" id="exp-help"></p>
+        <label class="check"><input type="checkbox" id="f-paused"> Hide this page for now (viewers see "not available")</label>
+      </fieldset>
+
+      <fieldset id="graphics-set">
+        <legend>Broadcast graphics</legend>
+        <p class="help-text">Five 1920 × 1080 stills for the ATEM Mini Pro, made from the details above (save first to see changes). In ATEM Software Control, open the Media tab and drag the PNG files into the media pool.</p>
+        <div class="gfx" id="gfx"></div>
+        <div class="form-actions">
+          <button type="button" class="btn" id="gfx-zip">Download all five (ZIP)</button>
+        </div>
+      </fieldset>
+
+      <p class="error" id="form-err" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn" type="submit" id="save">Save</button>
+        <button type="button" class="btn btn-quiet" id="preview" hidden>Preview page</button>
+      </div>
+      <div class="danger" id="danger" hidden>
+        <button type="button" class="link-btn" id="new-link">Give this page a new link (the old link stops working)</button>
+        <button type="button" class="link-btn danger-btn" id="delete">Delete this page</button>
+      </div>
+    </form>
+  </section>
+
+ <section id="homes" hidden>
+    <div class="bar">
+      <h1 class="h">Funeral homes</h1>
+      <button type="button" class="btn" id="new-home">Add a funeral home</button>
+    </div>
+    <p class="muted intro">Saved funeral homes can be picked when you create a viewing page. Their logo and name appear on the page and on the broadcast graphics.</p>
+    <div id="home-list" class="services"></div>
+  </section>
+
+  <section id="home-editor" hidden>
+    <div class="bar">
+      <h1 class="h" id="he-title">Add a funeral home</h1>
+      <button type="button" class="btn btn-quiet" data-go="homes">Back to funeral homes</button>
+    </div>
+    <form id="home-form" class="form card" novalidate>
+      <fieldset>
+        <legend>Funeral home</legend>
+        <label for="h-name">Name <span class="req">required</span></label>
+        <input id="h-name" required maxlength="120" autocomplete="off">
+        <label for="h-logo">Logo <span class="opt">optional</span></label>
+        <div class="photo-row">
+          <img id="logo-preview" class="logo-preview" alt="" hidden>
+          <div>
+            <input id="h-logo" type="file" accept="image/png,image/jpeg,image/webp">
+            <button type="button" class="link-btn" id="logo-remove" hidden>Remove logo</button>
+            <p class="help-text">A PNG with a transparent background looks best. Dark or coloured logos suit the light pages.</p>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Contact details</legend>
+        <label for="h-contact">Contact person <span class="opt">optional</span></label>
+        <input id="h-contact" maxlength="120">
+        <div class="two">
+          <div><label for="h-phone">Phone <span class="opt">shown on pages</span></label><input id="h-phone" type="tel" maxlength="40"></div>
+          <div><label for="h-email">Email <span class="opt">for your records</span></label><input id="h-email" type="email" maxlength="200"></div>
+        </div>
+        <label for="h-address">Address <span class="opt">optional</span></label>
+        <input id="h-address" maxlength="200">
+        <label for="h-website">Website <span class="opt">linked from pages</span></label>
+        <input id="h-website" type="url" maxlength="200" placeholder="https://">
+      </fieldset>
+      <fieldset>
+        <legend>Preferred branding</legend>
+        <p class="help-text">Used for this funeral home's pages unless you pick another option on the page itself.</p>
+        <label class="check"><input type="radio" name="h-branding" value="cobrand" checked> <span><strong>Co-branded</strong> (recommended): the funeral home's logo and name first, with a smaller "Streaming by Aidem Media".</span></label>
+        <label class="check"><input type="radio" name="h-branding" value="whitelabel"> <span><strong>White-label</strong>: the funeral home's branding only.</span></label>
+        <label class="check"><input type="radio" name="h-branding" value="aidem"> <span><strong>Aidem Media</strong>: our branding only.</span></label>
+      </fieldset>
+      <p class="error" id="home-err" role="alert" hidden></p>
+      <div class="form-actions"><button class="btn" type="submit">Save funeral home</button></div>
+      <div class="danger" id="home-danger" hidden><button type="button" class="link-btn danger-btn" id="home-delete">Delete this funeral home</button></div>
+    </form>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</main>
+<script src="/graphics.js" defer></script>
+<script src="/admin.js" defer></script>
+</body>
+</html>
