@@ -9,7 +9,6 @@ export const SERVICES = [
   { id: 'recorded-1', group: 'Recorded service', label: 'Single camera', price: 450 },
   { id: 'recorded-2', group: 'Recorded service', label: 'Two cameras', price: 650 },
   { id: 'recorded-3', group: 'Recorded service', label: 'Three cameras', price: 850 },
-  { id: 'recorded-4', group: 'Recorded service', label: 'Four cameras', price: 1050 },
   { id: 'live-1', group: 'Live streaming', label: 'Single camera', price: 500 },
   { id: 'live-2', group: 'Live streaming', label: 'Two cameras', price: 700 },
   { id: 'live-3', group: 'Live streaming', label: 'Three cameras', price: 900 },
