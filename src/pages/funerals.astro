@@ -1,6 +1,7 @@
 ---
 import ServicePage from '../components/ServicePage.astro';
 import Ph from '../components/Ph.astro';
+// DRAFT: anything in <mark class="todo"> is waiting on Matt's real details. Do not merge while any remain.
 ---
 <ServicePage slug="funerals" heading="Quiet, respectful<br>filming of a service." description="Funeral filming in Melbourne's south-east, so family and friends who can't attend can watch the service." bookLabel="Talk to us">
   <Ph slot="lead">For family and friends who can't be there, we film the service discreetly and deliver it privately afterwards.</Ph>
@@ -9,10 +10,68 @@ import Ph from '../components/Ph.astro';
     <div class="wrap stack" style="gap:32px">
       <h2>What to expect</h2>
       <div class="facts">
-        <div><span class="label">On the day</span><p><Ph>We arrive early, set up quietly and stay out of the way of the service.</Ph></p></div>
-        <div><span class="label">Working with your funeral director</span><p><Ph>We can liaise with the funeral director and venue on your behalf.</Ph></p></div>
-        <div><span class="label">Delivery</span><p>Delivered by private download link, to share with family near and far.</p></div>
-        <div><span class="label">Privacy</span><p><Ph>The video is shared only with the people you choose.</Ph></p></div>
+        <div><span class="label">On the day</span><p>We arrive early, set up quietly and stay out of the way of the service.</p></div>
+        <div><span class="label">Working with your funeral director</span><p>We can liaise with the funeral director and venue on your behalf, so there's one less thing for you to organise.</p></div>
+        <div><span class="label">Delivery</span><p>A private link to watch online or download to keep, on a phone or computer.</p></div>
+        <div><span class="label">Privacy</span><p>The video is shared only with the people you choose.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap grid">
+      <div class="stack">
+        <span class="label">How it works</span>
+        <h2>One call, and we look after the rest.</h2>
+        <p>We know these days are arranged quickly. Let us know the details and we'll work around the service.</p>
+      </div>
+      <ol class="steps">
+        <li><div><strong>Get in touch</strong><p>Call or email with the date, time and venue of the service.</p></div></li>
+        <li><div><strong>We speak with the funeral director</strong><p>We arrange access and timing with them and the venue, so you don't have to.</p></div></li>
+        <li><div><strong>We film the service</strong><p>Quietly, from start to finish, without getting in anyone's way.</p></div></li>
+        <li><div><strong>You receive a private link</strong><p>Watch online or download to keep, and pass the link to family and friends near and far. <mark class="todo">Ready within [how many days?]</mark></p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap stack" style="gap:32px">
+      <h2>What's included</h2>
+      <div class="facts">
+        <div><span class="label">Price</span><p><mark class="todo">[Price for a standard service, GST inclusive]</mark></p></div>
+        <div><span class="label">Filming</span><p><mark class="todo">[Number of cameras, and whether the eulogies and music are recorded clearly]</mark></p></div>
+        <div><span class="label">Live streaming</span><p><mark class="todo">[Do you offer it? If so, how it works and the price]</mark></p></div>
+        <div><span class="label">Keepsake copies</span><p><mark class="todo">[USB copies available? Price each]</mark></p></div>
+        <div><span class="label">Photo tribute</span><p><mark class="todo">[Do you make slideshows from family photos? Price]</mark></p></div>
+        <div><span class="label">Areas</span><p><mark class="todo">[Suburbs or distance you cover from Beaconsfield, and any travel fee]</mark></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="no-top">
+    <div class="wrap stack" style="gap:24px">
+      <h2>Common questions</h2>
+      <div class="faq">
+        <details>
+          <summary>Can you work directly with our funeral director?</summary>
+          <p>Yes. Give us their name and we'll arrange the details with them and the venue.</p>
+        </details>
+        <details>
+          <summary>Who can see the video?</summary>
+          <p>Only the people you share the link with. It isn't published anywhere.</p>
+        </details>
+        <details>
+          <summary>Can family overseas watch it?</summary>
+          <p>Yes. The link works anywhere, on a phone, tablet or computer, and they can watch online or download a copy.</p>
+        </details>
+        <details>
+          <summary>How soon will we get the video?</summary>
+          <p><mark class="todo">[Turnaround time]</mark></p>
+        </details>
+        <details>
+          <summary>How much notice do you need?</summary>
+          <p><mark class="todo">[Shortest notice you can usually take]</mark></p>
+        </details>
       </div>
     </div>
   </section>
@@ -20,3 +79,14 @@ import Ph from '../components/Ph.astro';
   <Fragment slot="cta-heading">We're here when you need us.</Fragment>
   <Ph slot="cta-text">Call or email with the date and venue of the service, and we'll take care of the filming.</Ph>
 </ServicePage>
+
+<style>
+  .todo { background: #FFF1A8; color: #15191F; padding: 0 2px }
+  .faq { border-top: 1px solid var(--line); max-width: 760px }
+  .faq details { border-bottom: 1px solid var(--line); padding-block: 18px }
+  .faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px }
+  .faq summary::-webkit-details-marker { display: none }
+  .faq summary::after { content: '+'; color: var(--accent); font-size: 1.2rem; line-height: 1 }
+  .faq details[open] summary::after { content: '\2013' }
+  .faq details p { margin-top: 10px; color: var(--muted) }
+</style>
