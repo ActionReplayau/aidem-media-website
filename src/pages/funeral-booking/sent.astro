@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site';
+---
+<Base title="Booking request sent" description="Thank you for your funeral booking request." current="funerals">
+  <section class="hero">
+    <div class="wrap stack">
+      <span class="label">Request sent</span>
+      <h1>Thank you for your booking request.</h1>
+      <p class="lead">Aidem Media will contact you shortly to confirm availability and final arrangements.</p>
+      <p>This is not yet a confirmed booking. If the service is within 24 hours, please call <a href={site.phoneHref}>{site.phone}</a> to confirm availability.</p>
+      <div class="actions"><a class="btn" href="/funerals/">Back to funerals</a></div>
+    </div>
+  </section>
+</Base>
